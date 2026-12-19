@@ -86,6 +86,7 @@ export default function MealCard({
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [addingItem, setAddingItem] = useState(false)
   const [editingItemId, setEditingItemId] = useState<number | null>(null)
+  const [confirmingDeleteItemId, setConfirmingDeleteItemId] = useState<number | null>(null)
 
   const [editMealType, setEditMealType] = useState<MealType>(meal.mealType)
   const [editConsumedOn, setEditConsumedOn] = useState(meal.consumedOn)
@@ -357,25 +358,53 @@ export default function MealCard({
                       </small>
                     </div>
                     <div className="nutrition-item-buttons">
-                      <button
-                        className="dashboard-secondary-button"
-                        type="button"
-                        onClick={() => {
-                          setEditingItemId(item.id)
-                          setAddingItem(false)
-                        }}
-                        disabled={submitting}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="dashboard-text-button"
-                        type="button"
-                        onClick={() => void onDeleteItem(item.id)}
-                        disabled={submitting}
-                      >
-                        Delete
-                      </button>
+                      {confirmingDeleteItemId === item.id ? (
+                        <div className="nutrition-confirm-delete">
+                          <span>Delete item?</span>
+                          <button
+                            className="dashboard-text-button"
+                            type="button"
+                            onClick={() => {
+                              setConfirmingDeleteItemId(null)
+                              void onDeleteItem(item.id)
+                            }}
+                            disabled={submitting}
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            className="dashboard-secondary-button"
+                            type="button"
+                            onClick={() => setConfirmingDeleteItemId(null)}
+                            disabled={submitting}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            className="dashboard-secondary-button"
+                            type="button"
+                            onClick={() => {
+                              setConfirmingDeleteItemId(null)
+                              setEditingItemId(item.id)
+                              setAddingItem(false)
+                            }}
+                            disabled={submitting}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            className="dashboard-text-button"
+                            type="button"
+                            onClick={() => setConfirmingDeleteItemId(item.id)}
+                            disabled={submitting}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 )}

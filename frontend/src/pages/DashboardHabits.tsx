@@ -20,6 +20,8 @@ export default function DashboardHabits() {
   const [editingHabitId, setEditingHabitId] = useState<number | null>(null)
   const [editingName, setEditingName] = useState('')
   const [editError, setEditError] = useState('')
+  const [confirmingArchiveId, setConfirmingArchiveId] = useState<number | null>(null)
+  const [statusMessage, setStatusMessage] = useState('')
   const [error, setError] = useState('')
   const [details, setDetails] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
@@ -65,10 +67,12 @@ export default function DashboardHabits() {
     if (submitting) return
     setSubmitting(true)
     setError('')
+    setStatusMessage('')
     setDetails({})
     try {
       await createHabit(name)
       setName('')
+      setStatusMessage('Habit added.')
       await load()
     } catch (requestError) {
       if (requestError instanceof HabitsApiError && requestError.details) {
@@ -103,9 +107,11 @@ export default function DashboardHabits() {
     setSubmitting(true)
     setEditError('')
     setError('')
+    setStatusMessage('')
     try {
       await updateHabit(habitId, trimmed)
       cancelEditing()
+      setStatusMessage('Habit renamed.')
       await load()
     } catch (requestError) {
       setEditError(
@@ -140,9 +146,12 @@ export default function DashboardHabits() {
     if (submitting) return
     setSubmitting(true)
     setError('')
+    setStatusMessage('')
     try {
       await archiveHabit(habitId)
       if (editingHabitId === habitId) cancelEditing()
+      setConfirmingArchiveId(null)
+      setStatusMessage('Habit archived.')
       await load()
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not archive the habit.')
@@ -162,6 +171,13 @@ export default function DashboardHabits() {
           <h1>Habits</h1>
         </div>
       </header>
+
+      {statusMessage && (
+        <section className="dashboard-success" role="status" aria-live="polite">
+          <p>{statusMessage}</p>
+          <button type="button" onClick={() => setStatusMessage('')}>Dismiss</button>
+        </section>
+      )}
 
       {error && (
         <section className="dashboard-error" role="alert">
@@ -307,22 +323,49 @@ export default function DashboardHabits() {
                     )}
                     {!isEditing && habit.isActive && (
                       <div className="nutrition-item-buttons">
-                        <button
-                          className="dashboard-secondary-button"
-                          type="button"
-                          onClick={() => startEditing(habit)}
-                          disabled={submitting}
-                        >
-                          Rename
-                        </button>
-                        <button
-                          className="dashboard-text-button"
-                          type="button"
-                          onClick={() => void handleArchive(habit.id)}
-                          disabled={submitting}
-                        >
-                          Archive
-                        </button>
+                        {confirmingArchiveId === habit.id ? (
+                          <div className="nutrition-confirm-delete">
+                            <span>Archive habit?</span>
+                            <button
+                              className="dashboard-text-button"
+                              type="button"
+                              onClick={() => void handleArchive(habit.id)}
+                              disabled={submitting}
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              className="dashboard-secondary-button"
+                              type="button"
+                              onClick={() => setConfirmingArchiveId(null)}
+                              disabled={submitting}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              className="dashboard-secondary-button"
+                              type="button"
+                              onClick={() => {
+                                setConfirmingArchiveId(null)
+                                startEditing(habit)
+                              }}
+                              disabled={submitting}
+                            >
+                              Rename
+                            </button>
+                            <button
+                              className="dashboard-text-button"
+                              type="button"
+                              onClick={() => setConfirmingArchiveId(habit.id)}
+                              disabled={submitting}
+                            >
+                              Archive
+                            </button>
+                          </>
+                        )}
                       </div>
                     )}
                     {!isEditing && !habit.isActive && (

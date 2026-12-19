@@ -97,6 +97,8 @@ export default function CustomFoodsAndRecipesPanel({
 
   const [editingCustomFoodId, setEditingCustomFoodId] = useState<number | null>(null)
   const [editingRecipeId, setEditingRecipeId] = useState<number | null>(null)
+  const [confirmingDeleteFoodId, setConfirmingDeleteFoodId] = useState<number | null>(null)
+  const [confirmingDeleteRecipeId, setConfirmingDeleteRecipeId] = useState<number | null>(null)
   const [libraryQuery, setLibraryQuery] = useState('')
 
   const [targetMealChoice, setTargetMealChoice] = useState('')
@@ -653,45 +655,73 @@ export default function CustomFoodsAndRecipesPanel({
                     </small>
                   </div>
                   <div className="nutrition-item-buttons">
-                    <button
-                      className="dashboard-secondary-button"
-                      type="button"
-                      disabled={submitting}
-                      onClick={() =>
-                        void onLogToMeal(getMealTarget(), {
-                          foodName: food.name,
-                          quantity: food.basisQuantityG,
-                          unit: 'g',
-                          caloriesKcal: food.caloriesKcal,
-                          proteinG: food.proteinG,
-                          carbohydratesG: food.carbohydratesG,
-                          fatG: food.fatG,
-                          nutritionSource: 'custom_food',
-                          sourceFoodId: String(food.id),
-                        })
-                      }
-                    >
-                      Log {food.basisQuantityG}g
-                    </button>
-                    <button
-                      className="dashboard-secondary-button"
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => startEditCustomFood(food)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="dashboard-text-button"
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => {
-                        if (editingCustomFoodId === food.id) resetCustomFoodForm()
-                        void onDeleteCustomFood(food.id)
-                      }}
-                    >
-                      Delete
-                    </button>
+                    {confirmingDeleteFoodId === food.id ? (
+                      <div className="nutrition-confirm-delete">
+                        <span>Delete food?</span>
+                        <button
+                          className="dashboard-text-button"
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => {
+                            setConfirmingDeleteFoodId(null)
+                            if (editingCustomFoodId === food.id) resetCustomFoodForm()
+                            void onDeleteCustomFood(food.id)
+                          }}
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          className="dashboard-secondary-button"
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => setConfirmingDeleteFoodId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          className="dashboard-secondary-button"
+                          type="button"
+                          disabled={submitting}
+                          onClick={() =>
+                            void onLogToMeal(getMealTarget(), {
+                              foodName: food.name,
+                              quantity: food.basisQuantityG,
+                              unit: 'g',
+                              caloriesKcal: food.caloriesKcal,
+                              proteinG: food.proteinG,
+                              carbohydratesG: food.carbohydratesG,
+                              fatG: food.fatG,
+                              nutritionSource: 'custom_food',
+                              sourceFoodId: String(food.id),
+                            })
+                          }
+                        >
+                          Log {food.basisQuantityG}g
+                        </button>
+                        <button
+                          className="dashboard-secondary-button"
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => {
+                            setConfirmingDeleteFoodId(null)
+                            startEditCustomFood(food)
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="dashboard-text-button"
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => setConfirmingDeleteFoodId(food.id)}
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
                   </div>
                 </article>
               ))
@@ -981,54 +1011,82 @@ export default function CustomFoodsAndRecipesPanel({
                     </small>
                   </div>
                   <div className="nutrition-item-buttons">
-                    <button
-                      className="dashboard-secondary-button"
-                      type="button"
-                      disabled={submitting}
-                      onClick={() =>
-                        void onLogToMeal(getMealTarget(), {
-                          foodName: `${recipe.name} (1 serving)`,
-                          quantity:
-                            recipe.totals.totalWeightGrams > 0
-                              ? Math.round(
-                                  (recipe.totals.totalWeightGrams /
-                                    recipe.servings) *
-                                    10,
-                                ) / 10
-                              : 1,
-                          unit:
-                            recipe.totals.totalWeightGrams > 0 ? 'g' : 'serving',
-                          caloriesKcal: recipe.totals.caloriesKcal.perServing,
-                          proteinG: recipe.totals.proteinG.perServing,
-                          carbohydratesG:
-                            recipe.totals.carbohydratesG.perServing,
-                          fatG: recipe.totals.fatG.perServing,
-                          nutritionSource: 'recipe',
-                          sourceFoodId: String(recipe.id),
-                        })
-                      }
-                    >
-                      Log 1 serving
-                    </button>
-                    <button
-                      className="dashboard-secondary-button"
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => startEditRecipe(recipe)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="dashboard-text-button"
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => {
-                        if (editingRecipeId === recipe.id) resetRecipeForm()
-                        void onDeleteRecipe(recipe.id)
-                      }}
-                    >
-                      Delete
-                    </button>
+                    {confirmingDeleteRecipeId === recipe.id ? (
+                      <div className="nutrition-confirm-delete">
+                        <span>Delete recipe?</span>
+                        <button
+                          className="dashboard-text-button"
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => {
+                            setConfirmingDeleteRecipeId(null)
+                            if (editingRecipeId === recipe.id) resetRecipeForm()
+                            void onDeleteRecipe(recipe.id)
+                          }}
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          className="dashboard-secondary-button"
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => setConfirmingDeleteRecipeId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          className="dashboard-secondary-button"
+                          type="button"
+                          disabled={submitting}
+                          onClick={() =>
+                            void onLogToMeal(getMealTarget(), {
+                              foodName: `${recipe.name} (1 serving)`,
+                              quantity:
+                                recipe.totals.totalWeightGrams > 0
+                                  ? Math.round(
+                                      (recipe.totals.totalWeightGrams /
+                                        recipe.servings) *
+                                        10,
+                                    ) / 10
+                                  : 1,
+                              unit:
+                                recipe.totals.totalWeightGrams > 0 ? 'g' : 'serving',
+                              caloriesKcal: recipe.totals.caloriesKcal.perServing,
+                              proteinG: recipe.totals.proteinG.perServing,
+                              carbohydratesG:
+                                recipe.totals.carbohydratesG.perServing,
+                              fatG: recipe.totals.fatG.perServing,
+                              nutritionSource: 'recipe',
+                              sourceFoodId: String(recipe.id),
+                            })
+                          }
+                        >
+                          Log 1 serving
+                        </button>
+                        <button
+                          className="dashboard-secondary-button"
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => {
+                            setConfirmingDeleteRecipeId(null)
+                            startEditRecipe(recipe)
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="dashboard-text-button"
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => setConfirmingDeleteRecipeId(recipe.id)}
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
                   </div>
                 </article>
               ))

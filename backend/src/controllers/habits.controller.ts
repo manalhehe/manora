@@ -181,6 +181,11 @@ export function completeHabit(
     });
   }
   const localDate = getLocalDateForUser(userId);
+  if (body.completionDate > localDate) {
+    throw new ApiError(400, "Please correct the highlighted fields.", {
+      completionDate: "Completion date cannot be in the future.",
+    });
+  }
   const updated = setHabitCompletion(
     userId,
     habitId,

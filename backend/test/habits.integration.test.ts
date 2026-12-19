@@ -187,6 +187,14 @@ test("habits: ownership, completion idempotency, and archive history", async () 
     );
     assert.equal(invalidDate.status, 400);
 
+    const futureDate = await send(
+      `/api/habits/${habitId}/completions`,
+      "PUT",
+      { completionDate: "2099-01-01" },
+      jordanCookie,
+    );
+    assert.equal(futureDate.status, 400);
+
     const archive = await send(
       `/api/habits/${habitId}`,
       "DELETE",

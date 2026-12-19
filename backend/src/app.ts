@@ -16,6 +16,36 @@ export function createApp() {
   const app = express();
 
   app.disable("x-powered-by");
+  app.use((_request, response, next) => {
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("X-Frame-Options", "DENY");
+    response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    response.setHeader(
+      "Permissions-Policy",
+      "camera=(), microphone=(), geolocation=()",
+    );
+    response.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; frame-ancestors 'none'",
+    );
+    next();
+  });
+  if (process.env.NODE_ENV !== "test") {
+    app.use((request, response, next) => {
+      const startedAt = Date.now();
+      response.on("finish", () => {
+        console.log(
+          JSON.stringify({
+            method: request.method,
+            path: request.path,
+            status: response.statusCode,
+            durationMs: Date.now() - startedAt,
+          }),
+        );
+      });
+      next();
+    });
+  }
   app.use(
     cors({
       origin: frontendOrigin,

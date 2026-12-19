@@ -6,6 +6,7 @@ import {
   listActivities,
   updateActivity,
 } from "../models/activities.model";
+import { getTodayForUser } from "../models/habits.model";
 import { isStrictDate } from "../utils/date";
 
 const ACTIVITY_CODES = new Set([
@@ -59,10 +60,31 @@ function validateDuration(value: unknown): number {
   return value;
 }
 
-function validateDate(value: unknown): string {
+function validateDate(value: unknown, userId: number): string {
   if (!isStrictDate(value)) {
     throw new ApiError(400, "Please correct the highlighted fields.", {
       activityDate: "Use a valid date in YYYY-MM-DD format.",
+    });
+  }
+  let localDate: string | undefined;
+  try {
+    localDate = getTodayForUser(userId);
+  } catch (error) {
+    if (
+      !(
+        error instanceof Error &&
+        [
+          "A timezone is required for dashboard date handling.",
+          "The user's timezone is invalid.",
+        ].includes(error.message)
+      )
+    ) {
+      throw error;
+    }
+  }
+  if (localDate && value > localDate) {
+    throw new ApiError(400, "Please correct the highlighted fields.", {
+      activityDate: "Activity date cannot be in the future.",
     });
   }
   return value;
@@ -107,7 +129,7 @@ export function createActivityHandler(
     userId,
     validateActivityCode(body.activityCode),
     validateDuration(body.durationMinutes),
-    validateDate(body.activityDate),
+    validateDate(body.activityDate, userId),
   );
   response.status(201).json({ activity });
 }
@@ -131,7 +153,7 @@ export function updateActivityHandler(
     updates.durationMinutes = validateDuration(body.durationMinutes);
   }
   if ("activityDate" in body) {
-    updates.activityDate = validateDate(body.activityDate);
+    updates.activityDate = validateDate(body.activityDate, userId);
   }
   if (Object.keys(updates).length === 0) {
     throw new ApiError(400, "Provide at least one activity field to update.");

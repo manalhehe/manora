@@ -13,10 +13,14 @@ import {
 } from "../services/auth.service";
 import { getConfig } from "../config/env";
 
+const DUMMY_PASSWORD_HASH =
+  "$2b$12$C6UzMDM.H6dfI/f/IKcEeO9gL4m0f7pG4m7o4v9q1aH3bQ2rW7n8e";
+
 interface RegisterInput {
   fullName: string;
   email: string;
   password: string;
+  rememberMe: boolean;
 }
 
 interface LoginInput {
@@ -47,6 +51,7 @@ function validateRegister(input: unknown): RegisterInput {
     typeof body.fullName === "string" ? body.fullName.trim() : "";
   const email = normalizeEmail(body.email);
   const password = typeof body.password === "string" ? body.password : "";
+  const rememberMe = body.rememberMe === true;
 
   if (fullName.length < 2 || fullName.length > 100) {
     details.fullName = "Enter a name between 2 and 100 characters.";
@@ -57,11 +62,14 @@ function validateRegister(input: unknown): RegisterInput {
   if (password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
     details.password = "Use at least 8 characters and no more than 72 bytes.";
   }
+  if ("rememberMe" in body && typeof body.rememberMe !== "boolean") {
+    details.rememberMe = "Choose whether to remember this device.";
+  }
   if (Object.keys(details).length > 0) {
     throw new ApiError(400, "Please correct the highlighted fields.", details);
   }
 
-  return { fullName, email: email!, password };
+  return { fullName, email: email!, password, rememberMe };
 }
 
 function validateLogin(input: unknown): LoginInput {
@@ -117,7 +125,7 @@ export async function register(
     throw new ApiError(409, "An account with this email already exists.");
   }
 
-  setSessionCookie(response, user);
+  setSessionCookie(response, user, input.rememberMe);
   response.status(201).json({ user });
 }
 
@@ -127,8 +135,12 @@ export async function login(
 ): Promise<void> {
   const input = validateLogin(request.body);
   const user = findUserByEmail(input.email);
+  const passwordValid = await verifyPassword(
+    input.password,
+    user?.passwordHash ?? DUMMY_PASSWORD_HASH,
+  );
 
-  if (!user || !(await verifyPassword(input.password, user.passwordHash))) {
+  if (!user || !passwordValid) {
     throw new ApiError(401, "Email or password is incorrect.");
   }
 

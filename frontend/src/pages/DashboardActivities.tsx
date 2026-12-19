@@ -48,6 +48,8 @@ export default function DashboardActivities() {
   const [editDuration, setEditDuration] = useState('')
   const [editDate, setEditDate] = useState('')
   const [editError, setEditError] = useState('')
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<number | null>(null)
+  const [statusMessage, setStatusMessage] = useState('')
 
   const [error, setError] = useState('')
   const [details, setDetails] = useState<Record<string, string>>({})
@@ -118,6 +120,7 @@ export default function DashboardActivities() {
     if (submitting) return
     setSubmitting(true)
     setError('')
+    setStatusMessage('')
     setDetails({})
     const duration = Number(durationMinutes)
     if (!Number.isInteger(duration) || duration < 1 || duration > 1440) {
@@ -135,6 +138,7 @@ export default function DashboardActivities() {
     try {
       await createActivity({ activityCode, durationMinutes: duration, activityDate })
       setDurationMinutes('')
+      setStatusMessage('Activity recorded.')
       await load()
     } catch (requestError) {
       if (requestError instanceof ActivitiesApiError && requestError.details) {
@@ -174,6 +178,7 @@ export default function DashboardActivities() {
     setSubmitting(true)
     setEditError('')
     setError('')
+    setStatusMessage('')
     try {
       await updateActivity(activityId, {
         activityCode: editCode,
@@ -181,6 +186,7 @@ export default function DashboardActivities() {
         activityDate: editDate,
       })
       cancelEditing()
+      setStatusMessage('Activity updated.')
       await load()
     } catch (requestError) {
       setEditError(
@@ -197,9 +203,12 @@ export default function DashboardActivities() {
     if (submitting) return
     setSubmitting(true)
     setError('')
+    setStatusMessage('')
     try {
       await deleteActivity(id)
       if (editingId === id) cancelEditing()
+      setConfirmingDeleteId(null)
+      setStatusMessage('Activity deleted.')
       await load()
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not delete activity.')
@@ -215,6 +224,13 @@ export default function DashboardActivities() {
       <header className="dashboard-heading">
         <div><p className="dashboard-eyebrow">MOVEMENT</p><h1>Activities</h1></div>
       </header>
+
+      {statusMessage && (
+        <section className="dashboard-success" role="status" aria-live="polite">
+          <p>{statusMessage}</p>
+          <button type="button" onClick={() => setStatusMessage('')}>Dismiss</button>
+        </section>
+      )}
 
       {error && (
         <section className="dashboard-error" role="alert">
@@ -383,22 +399,49 @@ export default function DashboardActivities() {
                   </div>
                   <strong className="activity-duration-pill">{activity.durationMinutes} min</strong>
                   <div className="nutrition-item-buttons">
-                    <button
-                      className="dashboard-secondary-button"
-                      type="button"
-                      onClick={() => startEditing(activity)}
-                      disabled={submitting}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="dashboard-text-button"
-                      type="button"
-                      onClick={() => void handleDelete(activity.id)}
-                      disabled={submitting}
-                    >
-                      Delete
-                    </button>
+                    {confirmingDeleteId === activity.id ? (
+                      <div className="nutrition-confirm-delete">
+                        <span>Delete activity?</span>
+                        <button
+                          className="dashboard-text-button"
+                          type="button"
+                          onClick={() => void handleDelete(activity.id)}
+                          disabled={submitting}
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          className="dashboard-secondary-button"
+                          type="button"
+                          onClick={() => setConfirmingDeleteId(null)}
+                          disabled={submitting}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          className="dashboard-secondary-button"
+                          type="button"
+                          onClick={() => {
+                            setConfirmingDeleteId(null)
+                            startEditing(activity)
+                          }}
+                          disabled={submitting}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="dashboard-text-button"
+                          type="button"
+                          onClick={() => setConfirmingDeleteId(activity.id)}
+                          disabled={submitting}
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
                   </div>
                 </article>
               )

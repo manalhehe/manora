@@ -25,52 +25,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const handleSessionError = useCallback((requestError: unknown) => {
-      setUser(null)
-      if (
-        (requestError instanceof AuthApiError ||
-          requestError instanceof OnboardingApiError) &&
-        requestError.status === 401
-      ) {
-        setStatus('unauthenticated')
-        return
-      }
-      setStatus('error')
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : 'Could not verify your session. Please try again.',
-      )
+    setUser(null)
+    setOnboarding(null)
+    if (
+      (requestError instanceof AuthApiError ||
+        requestError instanceof OnboardingApiError) &&
+      requestError.status === 401
+    ) {
+      setStatus('unauthenticated')
+      return
+    }
+    setStatus('error')
+    setError(
+      requestError instanceof Error
+        ? requestError.message
+        : 'Could not verify your session. Please try again.',
+    )
   }, [])
 
   const refresh = useCallback(async () => {
     setStatus('loading')
     setError(null)
     try {
-      const response = await authService.getCurrentUser()
-      setUser(response.user)
-      await refreshOnboarding()
+      const [userResponse, onboardingResponse] = await Promise.all([
+        authService.getCurrentUser(),
+        onboardingService.getOnboarding(),
+      ])
+      setUser(userResponse.user)
+      setOnboarding(onboardingResponse.onboarding)
       setStatus('authenticated')
     } catch (requestError) {
       handleSessionError(requestError)
     }
-  }, [handleSessionError, refreshOnboarding])
+  }, [handleSessionError])
 
   useEffect(() => {
     let active = true
-    void authService.getCurrentUser().then(
-      (response) => {
+    void Promise.all([
+      authService.getCurrentUser(),
+      onboardingService.getOnboarding(),
+    ]).then(
+      ([userResponse, onboardingResponse]) => {
         if (!active) return
-        setUser(response.user)
-        void onboardingService.getOnboarding().then(
-          (onboardingResponse) => {
-            if (!active) return
-            setOnboarding(onboardingResponse.onboarding)
-            setStatus('authenticated')
-          },
-          (requestError: unknown) => {
-            if (active) handleSessionError(requestError)
-          },
-        )
+        setUser(userResponse.user)
+        setOnboarding(onboardingResponse.onboarding)
+        setStatus('authenticated')
       },
       (requestError: unknown) => {
         if (active) handleSessionError(requestError)

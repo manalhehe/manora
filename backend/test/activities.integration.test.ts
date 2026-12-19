@@ -94,6 +94,27 @@ test("activities: CRUD, validation, history, and ownership", async () => {
     );
     assert.equal(invalidDuration.status, 400);
 
+    // Set timezone for Jordan so future-date guard executes
+    const tzSave = await send(
+      "/api/onboarding/profile",
+      "PUT",
+      { preferredName: "Jordan", timezone: "Europe/London" },
+      jordanCookie,
+    );
+    assert.equal(tzSave.status, 200);
+
+    const futureCreate = await send(
+      "/api/activities",
+      "POST",
+      {
+        activityCode: "walking",
+        durationMinutes: 30,
+        activityDate: "2099-01-01",
+      },
+      jordanCookie,
+    );
+    assert.equal(futureCreate.status, 400);
+
     const create = await send(
       "/api/activities",
       "POST",
@@ -167,6 +188,14 @@ test("activities: CRUD, validation, history, and ownership", async () => {
       jordanCookie,
     );
     assert.equal(update.status, 200);
+
+    const futureUpdate = await send(
+      `/api/activities/${activityId}`,
+      "PATCH",
+      { activityDate: "2099-01-01" },
+      jordanCookie,
+    );
+    assert.equal(futureUpdate.status, 400);
     const updateBody = (await update.json()) as {
       activity: { durationMinutes: number; activityDate: string };
     };

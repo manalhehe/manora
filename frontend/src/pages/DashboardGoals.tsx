@@ -20,6 +20,7 @@ export default function DashboardGoals() {
   const [selected, setSelected] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [statusMessage, setStatusMessage] = useState('')
   const [error, setError] = useState('')
 
   const load = async () => {
@@ -66,9 +67,11 @@ export default function DashboardGoals() {
     }
     setSubmitting(true)
     setError('')
+    setStatusMessage('')
     try {
       await saveGoals(selected)
       await refreshOnboarding()
+      setStatusMessage('Wellness goals saved.')
       await load()
     } catch (requestError) {
       setError(
@@ -86,6 +89,13 @@ export default function DashboardGoals() {
       <header className="dashboard-heading">
         <div><p className="dashboard-eyebrow">YOUR JOURNEY</p><h1>Wellness goals</h1></div>
       </header>
+
+      {statusMessage && (
+        <section className="dashboard-success" role="status" aria-live="polite">
+          <p>{statusMessage}</p>
+          <button type="button" onClick={() => setStatusMessage('')}>Dismiss</button>
+        </section>
+      )}
 
       {error && (
         <section className="dashboard-error" role="alert">
