@@ -30,7 +30,7 @@ export function getDatabase(): Database.Database {
       preferred_name TEXT NOT NULL DEFAULT '',
       timezone TEXT NOT NULL DEFAULT '',
       current_step INTEGER NOT NULL DEFAULT 1
-        CHECK (current_step BETWEEN 1 AND 4),
+        CHECK (current_step BETWEEN 1 AND 5),
       completed_at TEXT,
       created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
       updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
@@ -231,8 +231,48 @@ export function getDatabase(): Database.Database {
       ON recipe_ingredients(user_id, recipe_id);
   `);
 
+  migrateUserOnboardingCurrentStep(database);
   migrateMealItemsNutritionSource(database);
   return database;
+}
+
+function migrateUserOnboardingCurrentStep(db: Database.Database): void {
+  const tableRow = db.prepare(`
+    SELECT sql FROM sqlite_master
+    WHERE type = 'table' AND name = 'user_onboarding'
+  `).get() as { sql: string | null } | undefined;
+
+  if (!tableRow?.sql || tableRow.sql.includes("BETWEEN 1 AND 5")) {
+    return;
+  }
+
+  db.transaction(() => {
+    db.exec(`
+      CREATE TABLE user_onboarding_migrated (
+        user_id INTEGER PRIMARY KEY,
+        preferred_name TEXT NOT NULL DEFAULT '',
+        timezone TEXT NOT NULL DEFAULT '',
+        current_step INTEGER NOT NULL DEFAULT 1
+          CHECK (current_step BETWEEN 1 AND 5),
+        completed_at TEXT,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      );
+
+      INSERT INTO user_onboarding_migrated (
+        user_id, preferred_name, timezone, current_step,
+        completed_at, created_at, updated_at
+      )
+      SELECT
+        user_id, preferred_name, timezone, current_step,
+        completed_at, created_at, updated_at
+      FROM user_onboarding;
+
+      DROP TABLE user_onboarding;
+      ALTER TABLE user_onboarding_migrated RENAME TO user_onboarding;
+    `);
+  })();
 }
 
 function migrateMealItemsNutritionSource(db: Database.Database): void {

@@ -107,11 +107,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
-    await authService.logout()
-    setUser(null)
-    setOnboarding(null)
-    setStatus('unauthenticated')
-    setError(null)
+    try {
+      await authService.logout()
+    } catch {
+      // Clear local session state even if the network request fails.
+    } finally {
+      setUser(null)
+      setOnboarding(null)
+      setStatus('unauthenticated')
+      setError(null)
+    }
   }, [])
 
   const value = useMemo(

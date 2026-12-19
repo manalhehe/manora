@@ -77,18 +77,36 @@ export function createHabit(
 export function getHabitForUser(
   userId: number,
   habitId: number,
+  localDate?: string,
 ): Habit | undefined {
-  const row = getDatabase()
-    .prepare(`
-      SELECT h.id, h.name, h.is_active, h.archived_at, h.created_at,
-        0 AS completed_today,
-        (SELECT COUNT(*) FROM habit_completions hc
-          WHERE hc.habit_id = h.id AND hc.user_id = h.user_id
-        ) AS completion_count
-      FROM daily_habits h
-      WHERE h.id = ? AND h.user_id = ?
-    `)
-    .get(habitId, userId) as HabitRow | undefined;
+  const row = localDate
+    ? (getDatabase()
+        .prepare(`
+          SELECT h.id, h.name, h.is_active, h.archived_at, h.created_at,
+            EXISTS (
+              SELECT 1 FROM habit_completions hc
+              WHERE hc.habit_id = h.id
+                AND hc.user_id = h.user_id
+                AND hc.completion_date = ?
+            ) AS completed_today,
+            (SELECT COUNT(*) FROM habit_completions hc
+              WHERE hc.habit_id = h.id AND hc.user_id = h.user_id
+            ) AS completion_count
+          FROM daily_habits h
+          WHERE h.id = ? AND h.user_id = ?
+        `)
+        .get(localDate, habitId, userId) as HabitRow | undefined)
+    : (getDatabase()
+        .prepare(`
+          SELECT h.id, h.name, h.is_active, h.archived_at, h.created_at,
+            0 AS completed_today,
+            (SELECT COUNT(*) FROM habit_completions hc
+              WHERE hc.habit_id = h.id AND hc.user_id = h.user_id
+            ) AS completion_count
+          FROM daily_habits h
+          WHERE h.id = ? AND h.user_id = ?
+        `)
+        .get(habitId, userId) as HabitRow | undefined);
   return row ? mapHabit(row) : undefined;
 }
 
@@ -96,8 +114,9 @@ export function updateHabitName(
   userId: number,
   habitId: number,
   name: string,
+  localDate?: string,
 ): Habit | undefined {
-  const existing = getHabitForUser(userId, habitId);
+  const existing = getHabitForUser(userId, habitId, localDate);
   if (!existing || existing.archivedAt !== null) return undefined;
 
   const db = getDatabase();
@@ -107,15 +126,16 @@ export function updateHabitName(
     WHERE id = ? AND user_id = ? AND archived_at IS NULL
   `).run(name, habitId, userId);
   return result.changes > 0
-    ? getHabitForUser(userId, habitId)
+    ? getHabitForUser(userId, habitId, localDate)
     : undefined;
 }
 
 export function archiveHabit(
   userId: number,
   habitId: number,
+  localDate?: string,
 ): Habit | undefined {
-  const existing = getHabitForUser(userId, habitId);
+  const existing = getHabitForUser(userId, habitId, localDate);
   if (!existing) return undefined;
   if (existing.archivedAt !== null) return existing;
 
@@ -131,7 +151,7 @@ export function archiveHabit(
     WHERE id = ? AND user_id = ?
   `).run(habitId, userId);
   return result.changes > 0
-    ? getHabitForUser(userId, habitId)
+    ? getHabitForUser(userId, habitId, localDate)
     : undefined;
 }
 

@@ -42,6 +42,23 @@ function getLocalDateForUser(userId: number): string {
   }
 }
 
+function getOptionalLocalDateForUser(userId: number): string | undefined {
+  try {
+    return getTodayForUser(userId);
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      [
+        "A timezone is required for dashboard date handling.",
+        "The user's timezone is invalid.",
+      ].includes(error.message)
+    ) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
 function getHabitId(request: Request): number {
   const habitId = Number(request.params.habitId);
   if (!Number.isSafeInteger(habitId) || habitId < 1) {
@@ -114,12 +131,14 @@ export function updateHabit(
       name: "Enter a habit name.",
     });
   }
+  const localDate = getOptionalLocalDateForUser(userId);
   let habit;
   try {
     habit = updateHabitName(
       userId,
       habitId,
       validateName(body.name),
+      localDate,
     );
   } catch (error) {
     if (
@@ -141,7 +160,8 @@ export function deleteHabit(
   response: Response,
 ): void {
   const userId = getUserId(request);
-  const habit = archiveHabit(userId, getHabitId(request));
+  const localDate = getOptionalLocalDateForUser(userId);
+  const habit = archiveHabit(userId, getHabitId(request), localDate);
   if (!habit) {
     throw new ApiError(404, "Habit not found.");
   }

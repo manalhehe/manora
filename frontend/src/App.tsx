@@ -6,7 +6,6 @@ import ForgotPassword from './pages/ForgotPassword'
 import LandingPage from './pages/LandingPage'
 import Login from './pages/Login'
 import Register from './pages/Register'
-import Welcome from './pages/Welcome'
 import Onboarding from './pages/Onboarding'
 import Dashboard from './pages/Dashboard'
 import DashboardGoals from './pages/DashboardGoals'
@@ -58,7 +57,7 @@ function RequireAuth() {
     return <Navigate to="/onboarding" replace />
   }
   if (location.pathname === '/onboarding' && onboarding.completed) {
-    return <Navigate to="/welcome" replace />
+    return <Navigate to="/dashboard" replace />
   }
   if (location.pathname === '/onboarding') return <Onboarding />
   if (location.pathname === '/welcome') return <Navigate to="/dashboard" replace />
@@ -68,18 +67,19 @@ function RequireAuth() {
   if (location.pathname === '/dashboard/activities') return <DashboardActivities />
   if (location.pathname === '/dashboard/nutrition') return <DashboardNutrition />
   if (location.pathname === '/dashboard/progress') return <DashboardProgress />
-  return <Welcome />
+  return <Navigate to="/dashboard" replace />
 }
 
 function GuestOnly({ children }: { children: ReactNode }) {
   const { status, onboarding } = useAuth()
 
   if (status === 'loading') return <LoadingState />
+  if (status === 'error') return <AuthErrorState />
   if (status === 'authenticated') {
     if (!onboarding) return <LoadingState />
     return (
       <Navigate
-        to={onboarding.completed ? '/welcome' : '/onboarding'}
+        to={onboarding.completed ? '/dashboard' : '/onboarding'}
         replace
       />
     )

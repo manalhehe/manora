@@ -83,6 +83,21 @@ test("database migrations preserve existing data and can be rerun", async () => 
         `).get() as { count: number }).count,
         1,
       );
+      const onboardingSchema = database.prepare(`
+        SELECT sql FROM sqlite_master
+        WHERE type = 'table' AND name = 'user_onboarding'
+      `).get() as { sql: string };
+      assert.ok(onboardingSchema.sql.includes("BETWEEN 1 AND 5"));
+      database.prepare(`
+        UPDATE user_onboarding SET current_step = 5 WHERE user_id = 17
+      `).run();
+      const updatedStep = database.prepare(`
+        SELECT current_step FROM user_onboarding WHERE user_id = 17
+      `).get() as { current_step: number };
+      assert.equal(updatedStep.current_step, 5);
+      database.prepare(`
+        UPDATE user_onboarding SET current_step = 4 WHERE user_id = 17
+      `).run();
       assert.equal(
         (database.prepare(`
           SELECT COUNT(*) AS count FROM onboarding_goals

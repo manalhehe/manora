@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   ActivitiesApiError,
   listActivities,
+  updateActivity,
 } from '../src/services/activities.service.ts'
 import {
   DashboardApiError,
@@ -12,6 +13,10 @@ import {
   HabitsApiError,
   listHabits,
 } from '../src/services/habits.service.ts'
+import {
+  updateCustomFood,
+  updateRecipe,
+} from '../src/services/nutrition.service.ts'
 import {
   getOnboarding,
   OnboardingApiError,
@@ -125,3 +130,39 @@ for (const svc of SERVICES) {
     )
   })
 }
+
+test('updateActivity, updateCustomFood, and updateRecipe send PATCH payloads', async () => {
+  const originalFetch = globalThis.fetch
+  const calls: Array<{ url: string; method?: string; body?: string }> = []
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({
+      url: String(input),
+      method: init?.method,
+      body: typeof init?.body === 'string' ? init.body : undefined,
+    })
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }) as typeof fetch
+
+  try {
+    await updateActivity(7, { durationMinutes: 45 })
+    await updateCustomFood(11, { name: 'Harira updated' })
+    await updateRecipe(19, { servings: 4 })
+
+    assert.equal(calls[0].url, '/api/activities/7')
+    assert.equal(calls[0].method, 'PATCH')
+    assert.deepEqual(JSON.parse(calls[0].body ?? '{}'), { durationMinutes: 45 })
+
+    assert.equal(calls[1].url, '/api/nutrition/custom-foods/11')
+    assert.equal(calls[1].method, 'PATCH')
+    assert.deepEqual(JSON.parse(calls[1].body ?? '{}'), { name: 'Harira updated' })
+
+    assert.equal(calls[2].url, '/api/nutrition/recipes/19')
+    assert.equal(calls[2].method, 'PATCH')
+    assert.deepEqual(JSON.parse(calls[2].body ?? '{}'), { servings: 4 })
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})

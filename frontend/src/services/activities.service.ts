@@ -98,6 +98,20 @@ export function createActivity(input: {
   })
 }
 
+export function updateActivity(
+  id: number,
+  input: Partial<{
+    activityCode: string
+    durationMinutes: number
+    activityDate: string
+  }>,
+): Promise<{ activity: DashboardActivity }> {
+  return request(`/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
 export function deleteActivity(id: number): Promise<void> {
   return request(`/${id}`, { method: 'DELETE' })
 }

@@ -1,5 +1,36 @@
 import { getDatabase } from "../database";
 import { getHabits, getTodayForUser } from "./habits.model";
+import { listMeals, type NutritionItem } from "./nutrition.model";
+
+export interface DashboardNutrientAggregate {
+  total: number | null;
+  knownCount: number;
+  itemCount: number;
+}
+
+function roundNutrient(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+function aggregateNutritionField(
+  items: readonly NutritionItem[],
+  field: "caloriesKcal" | "proteinG" | "carbohydratesG" | "fatG",
+): DashboardNutrientAggregate {
+  let sum = 0;
+  let knownCount = 0;
+  for (const item of items) {
+    const value = item[field];
+    if (typeof value === "number" && Number.isFinite(value)) {
+      sum += value;
+      knownCount += 1;
+    }
+  }
+  return {
+    total: knownCount > 0 ? roundNutrient(sum) : null,
+    knownCount,
+    itemCount: items.length,
+  };
+}
 
 export interface DashboardGoal {
   code: string;
@@ -87,6 +118,9 @@ export function getDashboardSummary(userId: number) {
     duration: number;
   };
 
+  const todayMeals = listMeals(userId, localDate);
+  const todayMealItems = todayMeals.flatMap((meal) => meal.items);
+
   return {
     localDate,
     goals,
@@ -98,6 +132,14 @@ export function getDashboardSummary(userId: number) {
       activities: {
         count: todayActivities.count,
         durationMinutes: todayActivities.duration,
+      },
+      nutrition: {
+        mealCount: todayMeals.length,
+        itemCount: todayMealItems.length,
+        caloriesKcal: aggregateNutritionField(todayMealItems, "caloriesKcal"),
+        proteinG: aggregateNutritionField(todayMealItems, "proteinG"),
+        carbohydratesG: aggregateNutritionField(todayMealItems, "carbohydratesG"),
+        fatG: aggregateNutritionField(todayMealItems, "fatG"),
       },
     },
     week: {

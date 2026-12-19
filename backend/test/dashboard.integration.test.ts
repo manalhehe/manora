@@ -175,6 +175,30 @@ test("dashboard: real goals, habits, activities, and empty states", async () => 
     );
     assert.equal(createActivity.status, 201);
 
+    const createMeal = await send(
+      "/api/nutrition/meals",
+      "POST",
+      { mealType: "breakfast", consumedOn: habitBody.localDate },
+      jordanCookie,
+    );
+    assert.equal(createMeal.status, 201);
+    const mealId = ((await createMeal.json()) as { meal: { id: number } }).meal.id;
+    const addMealItem = await send(
+      `/api/nutrition/meals/${mealId}/items`,
+      "POST",
+      {
+        foodName: "Oats",
+        quantity: 60,
+        unit: "g",
+        caloriesKcal: 230,
+        proteinG: 8,
+        carbohydratesG: 40,
+        fatG: null,
+      },
+      jordanCookie,
+    );
+    assert.equal(addMealItem.status, 201);
+
     const populatedSummary = await send(
       "/api/dashboard/summary",
       "GET",
@@ -186,6 +210,14 @@ test("dashboard: real goals, habits, activities, and empty states", async () => 
         today: {
           habits: { total: number; completed: number };
           activities: { count: number; durationMinutes: number };
+          nutrition: {
+            mealCount: number;
+            itemCount: number;
+            caloriesKcal: { total: number | null; knownCount: number; itemCount: number };
+            proteinG: { total: number | null };
+            carbohydratesG: { total: number | null };
+            fatG: { total: number | null };
+          };
         };
         recentActivities: Array<{ activityCode: string }>;
       };
@@ -197,6 +229,13 @@ test("dashboard: real goals, habits, activities, and empty states", async () => 
       populatedBody.dashboard.today.activities.durationMinutes,
       25,
     );
+    assert.equal(populatedBody.dashboard.today.nutrition.mealCount, 1);
+    assert.equal(populatedBody.dashboard.today.nutrition.itemCount, 1);
+    assert.equal(populatedBody.dashboard.today.nutrition.caloriesKcal.total, 230);
+    assert.equal(populatedBody.dashboard.today.nutrition.caloriesKcal.knownCount, 1);
+    assert.equal(populatedBody.dashboard.today.nutrition.proteinG.total, 8);
+    assert.equal(populatedBody.dashboard.today.nutrition.carbohydratesG.total, 40);
+    assert.equal(populatedBody.dashboard.today.nutrition.fatG.total, null);
     assert.equal(
       populatedBody.dashboard.recentActivities[0].activityCode,
       "walking",

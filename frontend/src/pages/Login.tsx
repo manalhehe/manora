@@ -43,7 +43,7 @@ function Login() {
     try {
       const onboarding = await signIn(email.trim(), password, rememberMe)
       navigate(
-        onboarding?.completed ? '/welcome' : '/onboarding',
+        onboarding?.completed ? '/dashboard' : '/onboarding',
         { replace: true },
       )
     } catch (error) {

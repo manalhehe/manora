@@ -21,12 +21,28 @@ export interface DashboardActivity {
   createdAt: string
 }
 
+export interface DashboardNutrientAggregate {
+  total: number | null
+  knownCount: number
+  itemCount: number
+}
+
+export interface DashboardNutritionSummary {
+  mealCount: number
+  itemCount: number
+  caloriesKcal: DashboardNutrientAggregate
+  proteinG: DashboardNutrientAggregate
+  carbohydratesG: DashboardNutrientAggregate
+  fatG: DashboardNutrientAggregate
+}
+
 export interface DashboardSummary {
   localDate: string
   goals: DashboardGoal[]
   today: {
     habits: { total: number; completed: number }
     activities: { count: number; durationMinutes: number }
+    nutrition?: DashboardNutritionSummary
   }
   week: { activityCount: number; durationMinutes: number }
   month: { activityCount: number; durationMinutes: number }

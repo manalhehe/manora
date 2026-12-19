@@ -369,6 +369,7 @@ test("onboarding drafts, validation, completion, and user isolation", async () =
     };
     assert.equal(beforeEditBody.onboarding.completed, true);
     assert.ok(beforeEditBody.onboarding.completedAt);
+    assert.equal(beforeEditBody.onboarding.currentStep, 5);
 
     const editCompletedProfile = await send(
       "/api/onboarding/profile",

@@ -6,6 +6,7 @@ import {
   createActivity,
   deleteActivity,
   listActivities,
+  updateActivity,
 } from '../services/activities.service'
 import { getDashboardSummary } from '../services/dashboard.service'
 import type { DashboardActivity } from '../types/dashboard'
@@ -37,17 +38,28 @@ export default function DashboardActivities() {
   const [activityCode, setActivityCode] = useState('walking')
   const [durationMinutes, setDurationMinutes] = useState('')
   const [activityDate, setActivityDate] = useState('')
+
+  const [filterFrom, setFilterFrom] = useState('')
+  const [filterTo, setFilterTo] = useState('')
+  const [filterError, setFilterError] = useState('')
+
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editCode, setEditCode] = useState('walking')
+  const [editDuration, setEditDuration] = useState('')
+  const [editDate, setEditDate] = useState('')
+  const [editError, setEditError] = useState('')
+
   const [error, setError] = useState('')
   const [details, setDetails] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
 
-  const load = async () => {
+  const load = async (from = filterFrom, to = filterTo) => {
     setLoading(true)
     setError('')
     try {
       const [activityResponse, summaryResponse] = await Promise.all([
-        listActivities(),
+        listActivities(from || undefined, to || undefined),
         getDashboardSummary(),
       ])
       setActivities(activityResponse.activities)
@@ -75,6 +87,31 @@ export default function DashboardActivities() {
       }
     })()
   }, [])
+
+  const handleApplyFilter = (event: FormEvent) => {
+    event.preventDefault()
+    setFilterError('')
+    if (filterFrom && !isValidDate(filterFrom)) {
+      setFilterError('Use a valid start date in YYYY-MM-DD format.')
+      return
+    }
+    if (filterTo && !isValidDate(filterTo)) {
+      setFilterError('Use a valid end date in YYYY-MM-DD format.')
+      return
+    }
+    if (filterFrom && filterTo && filterFrom > filterTo) {
+      setFilterError('The start date must be on or before the end date.')
+      return
+    }
+    void load(filterFrom, filterTo)
+  }
+
+  const handleClearFilter = () => {
+    setFilterFrom('')
+    setFilterTo('')
+    setFilterError('')
+    void load('', '')
+  }
 
   const handleCreate = async (event: FormEvent) => {
     event.preventDefault()
@@ -109,12 +146,60 @@ export default function DashboardActivities() {
     }
   }
 
+  const startEditing = (activity: DashboardActivity) => {
+    setEditingId(activity.id)
+    setEditCode(activity.activityCode)
+    setEditDuration(String(activity.durationMinutes))
+    setEditDate(activity.activityDate)
+    setEditError('')
+  }
+
+  const cancelEditing = () => {
+    setEditingId(null)
+    setEditError('')
+  }
+
+  const handleSaveEdit = async (event: FormEvent, activityId: number) => {
+    event.preventDefault()
+    if (submitting) return
+    const duration = Number(editDuration)
+    if (!Number.isInteger(duration) || duration < 1 || duration > 1440) {
+      setEditError('Enter a duration between 1 and 1440 minutes.')
+      return
+    }
+    if (!isValidDate(editDate)) {
+      setEditError('Use a valid date in YYYY-MM-DD format.')
+      return
+    }
+    setSubmitting(true)
+    setEditError('')
+    setError('')
+    try {
+      await updateActivity(activityId, {
+        activityCode: editCode,
+        durationMinutes: duration,
+        activityDate: editDate,
+      })
+      cancelEditing()
+      await load()
+    } catch (requestError) {
+      setEditError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not update activity.',
+      )
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   const handleDelete = async (id: number) => {
     if (submitting) return
     setSubmitting(true)
     setError('')
     try {
       await deleteActivity(id)
+      if (editingId === id) cancelEditing()
       await load()
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not delete activity.')
@@ -122,6 +207,8 @@ export default function DashboardActivities() {
       setSubmitting(false)
     }
   }
+
+  const hasFilter = Boolean(filterFrom || filterTo)
 
   return (
     <DashboardShell>
@@ -138,7 +225,7 @@ export default function DashboardActivities() {
 
       <section className="dashboard-panel habit-manager">
         <div className="panel-heading"><div><p>Record</p><h2>Add an activity</h2></div></div>
-        <form className="dashboard-activity-form" onSubmit={(event) => void handleCreate(event)}>
+        <form className="dashboard-activity-form" onSubmit={(event) => void handleCreate(event)} noValidate>
           <div className="form-field">
             <label htmlFor="activity-type">Activity</label>
             <select id="activity-type" value={activityCode} onChange={(event) => setActivityCode(event.target.value)}>
@@ -176,36 +263,146 @@ export default function DashboardActivities() {
       </section>
 
       <section className="dashboard-panel">
-        <div className="panel-heading"><div><p>History</p><h2>Recorded activities</h2></div></div>
+        <div className="panel-heading">
+          <div><p>History</p><h2>Recorded activities</h2></div>
+        </div>
+
+        <form className="dashboard-activity-form" onSubmit={handleApplyFilter} noValidate>
+          <div className="form-field">
+            <label htmlFor="activities-filter-from">From date</label>
+            <input
+              id="activities-filter-from"
+              type="date"
+              value={filterFrom}
+              onChange={(event) => setFilterFrom(event.target.value)}
+            />
+          </div>
+          <div className="form-field">
+            <label htmlFor="activities-filter-to">To date</label>
+            <input
+              id="activities-filter-to"
+              type="date"
+              value={filterTo}
+              onChange={(event) => setFilterTo(event.target.value)}
+            />
+          </div>
+          <button className="dashboard-secondary-button" type="submit" disabled={loading}>
+            Filter
+          </button>
+          {hasFilter && (
+            <button
+              className="dashboard-text-button"
+              type="button"
+              onClick={handleClearFilter}
+              disabled={loading}
+            >
+              Clear
+            </button>
+          )}
+        </form>
+        {filterError && <p className="field-error">{filterError}</p>}
+
         {loading ? (
           <div className="dashboard-loading compact-state">Loading activities…</div>
         ) : error && activities.length === 0 ? null : activities.length === 0 ? (
           <div className="dashboard-empty">
-            <h3>No activities recorded</h3>
-            <p>Your real sessions will appear here.</p>
+            <h3>{hasFilter ? 'No activities in this date range' : 'No activities recorded'}</h3>
+            <p>{hasFilter ? 'Adjust or clear the filter to view all sessions.' : 'Your real sessions will appear here.'}</p>
           </div>
         ) : (
           <div className="dashboard-activity-history">
-            {activities.map((activity) => (
-              <article key={activity.id}>
-                <span className="activity-mark" aria-hidden="true">
-                  <ActivityIcon />
-                </span>
-                <div>
-                  <strong>{activity.activityCode.replaceAll('_', ' ')}</strong>
-                  <small>{activity.activityDate}</small>
-                </div>
-                <strong className="activity-duration-pill">{activity.durationMinutes} min</strong>
-                <button
-                  className="dashboard-text-button"
-                  type="button"
-                  onClick={() => void handleDelete(activity.id)}
-                  disabled={submitting}
-                >
-                  Delete
-                </button>
-              </article>
-            ))}
+            {activities.map((activity) => {
+              const isEditing = editingId === activity.id
+              if (isEditing) {
+                return (
+                  <div className="nutrition-add-item-box" key={activity.id}>
+                    <form
+                      className="dashboard-activity-form"
+                      onSubmit={(event) => void handleSaveEdit(event, activity.id)}
+                      noValidate
+                    >
+                      <div className="form-field">
+                        <label htmlFor={`edit-activity-type-${activity.id}`}>Activity</label>
+                        <select
+                          id={`edit-activity-type-${activity.id}`}
+                          value={editCode}
+                          onChange={(event) => setEditCode(event.target.value)}
+                        >
+                          {ACTIVITY_OPTIONS.map(([code, label]) => (
+                            <option value={code} key={code}>{label}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="form-field">
+                        <label htmlFor={`edit-activity-duration-${activity.id}`}>Minutes</label>
+                        <input
+                          id={`edit-activity-duration-${activity.id}`}
+                          type="number"
+                          min="1"
+                          max="1440"
+                          value={editDuration}
+                          onChange={(event) => setEditDuration(event.target.value)}
+                        />
+                      </div>
+                      <div className="form-field">
+                        <label htmlFor={`edit-activity-date-${activity.id}`}>Date</label>
+                        <input
+                          id={`edit-activity-date-${activity.id}`}
+                          type="date"
+                          value={editDate}
+                          onChange={(event) => setEditDate(event.target.value)}
+                        />
+                      </div>
+                      <div className="nutrition-item-buttons">
+                        <button
+                          className="dashboard-secondary-button"
+                          type="button"
+                          onClick={cancelEditing}
+                          disabled={submitting}
+                        >
+                          Cancel
+                        </button>
+                        <button className="dashboard-action" type="submit" disabled={submitting}>
+                          {submitting ? 'Saving…' : 'Save'}
+                        </button>
+                      </div>
+                    </form>
+                    {editError && <p className="field-error">{editError}</p>}
+                  </div>
+                )
+              }
+
+              return (
+                <article key={activity.id}>
+                  <span className="activity-mark" aria-hidden="true">
+                    <ActivityIcon />
+                  </span>
+                  <div>
+                    <strong>{activity.activityCode.replaceAll('_', ' ')}</strong>
+                    <small>{activity.activityDate}</small>
+                  </div>
+                  <strong className="activity-duration-pill">{activity.durationMinutes} min</strong>
+                  <div className="nutrition-item-buttons">
+                    <button
+                      className="dashboard-secondary-button"
+                      type="button"
+                      onClick={() => startEditing(activity)}
+                      disabled={submitting}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="dashboard-text-button"
+                      type="button"
+                      onClick={() => void handleDelete(activity.id)}
+                      disabled={submitting}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </article>
+              )
+            })}
           </div>
         )}
       </section>

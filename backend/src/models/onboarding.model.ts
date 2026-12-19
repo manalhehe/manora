@@ -193,7 +193,11 @@ export function saveOnboardingLifestyle(
   getDatabase()
     .prepare(`
       UPDATE user_onboarding
-      SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+      SET current_step = CASE
+            WHEN completed_at IS NULL THEN 5
+            ELSE current_step
+          END,
+          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
       WHERE user_id = ?
     `)
     .run(userId);

@@ -201,6 +201,16 @@ export function createCustomFood(
   })
 }
 
+export function updateCustomFood(
+  foodId: number,
+  input: Partial<CreateCustomFoodInput>,
+): Promise<{ customFood: CustomFood }> {
+  return request(`/custom-foods/${foodId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
 export function deleteCustomFood(foodId: number): Promise<void> {
   return request(`/custom-foods/${foodId}`, { method: 'DELETE' })
 }
@@ -215,6 +225,16 @@ export function createRecipe(
 ): Promise<{ recipe: Recipe }> {
   return request('/recipes', {
     method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export function updateRecipe(
+  recipeId: number,
+  input: Partial<CreateRecipeInput>,
+): Promise<{ recipe: Recipe }> {
+  return request(`/recipes/${recipeId}`, {
+    method: 'PATCH',
     body: JSON.stringify(input),
   })
 }

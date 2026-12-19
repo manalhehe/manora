@@ -4,11 +4,16 @@ import DashboardShell from '../components/dashboard/DashboardShell'
 import {
   ActivityIcon,
   ArrowUpRightIcon,
+  BoltIcon,
   ChartIcon,
   CheckCircleIcon,
   CheckIcon,
+  DropIcon,
+  FlameIcon,
   SparkleIcon,
+  WheatIcon,
 } from '../components/Icons'
+import { formatNutrientValue } from '../utils/nutrition'
 import { useAuth } from '../contexts/useAuth'
 import {
   DashboardApiError,
@@ -227,6 +232,118 @@ export default function Dashboard() {
                     </div>
                   ))}
                 </div>
+              )}
+            </article>
+
+            <article className="dashboard-panel wide">
+              <div className="panel-heading">
+                <div>
+                  <p>Today</p>
+                  <h2>Nutrition snapshot</h2>
+                </div>
+                <Link to="/dashboard/nutrition">Open nutrition</Link>
+              </div>
+              {!summary.today.nutrition || summary.today.nutrition.mealCount === 0 ? (
+                <div className="dashboard-empty compact">
+                  <h3>No meals logged today</h3>
+                  <p>Log meals or search global foods to track real stored nutrition.</p>
+                  <Link to="/dashboard/nutrition">Log nutrition</Link>
+                </div>
+              ) : (
+                <>
+                  <section
+                    className="dashboard-stats nutrition-stats"
+                    aria-label="Today's stored nutritional totals"
+                  >
+                    <article className="dashboard-stat-card accent-amber">
+                      <div className="stat-card-top">
+                        <span>Calories</span>
+                        <span className="stat-icon-badge" aria-hidden="true">
+                          <FlameIcon />
+                        </span>
+                      </div>
+                      <div>
+                        <strong>
+                          {summary.today.nutrition.caloriesKcal.total !== null
+                            ? `${formatNutrientValue(summary.today.nutrition.caloriesKcal.total)} kcal`
+                            : '—'}
+                        </strong>
+                        <p>
+                          {summary.today.nutrition.caloriesKcal.total === null
+                            ? 'No stored values yet'
+                            : `from ${summary.today.nutrition.caloriesKcal.knownCount} of ${summary.today.nutrition.caloriesKcal.itemCount} items`}
+                        </p>
+                      </div>
+                    </article>
+                    <article className="dashboard-stat-card accent-sage">
+                      <div className="stat-card-top">
+                        <span>Protein</span>
+                        <span className="stat-icon-badge" aria-hidden="true">
+                          <BoltIcon />
+                        </span>
+                      </div>
+                      <div>
+                        <strong>
+                          {summary.today.nutrition.proteinG.total !== null
+                            ? `${formatNutrientValue(summary.today.nutrition.proteinG.total)}g`
+                            : '—'}
+                        </strong>
+                        <p>
+                          {summary.today.nutrition.proteinG.total === null
+                            ? 'No stored values yet'
+                            : `from ${summary.today.nutrition.proteinG.knownCount} of ${summary.today.nutrition.proteinG.itemCount} items`}
+                        </p>
+                      </div>
+                    </article>
+                    <article className="dashboard-stat-card accent-amber">
+                      <div className="stat-card-top">
+                        <span>Carbs</span>
+                        <span className="stat-icon-badge" aria-hidden="true">
+                          <WheatIcon />
+                        </span>
+                      </div>
+                      <div>
+                        <strong>
+                          {summary.today.nutrition.carbohydratesG.total !== null
+                            ? `${formatNutrientValue(summary.today.nutrition.carbohydratesG.total)}g`
+                            : '—'}
+                        </strong>
+                        <p>
+                          {summary.today.nutrition.carbohydratesG.total === null
+                            ? 'No stored values yet'
+                            : `from ${summary.today.nutrition.carbohydratesG.knownCount} of ${summary.today.nutrition.carbohydratesG.itemCount} items`}
+                        </p>
+                      </div>
+                    </article>
+                    <article className="dashboard-stat-card accent-terracotta">
+                      <div className="stat-card-top">
+                        <span>Fat</span>
+                        <span className="stat-icon-badge" aria-hidden="true">
+                          <DropIcon />
+                        </span>
+                      </div>
+                      <div>
+                        <strong>
+                          {summary.today.nutrition.fatG.total !== null
+                            ? `${formatNutrientValue(summary.today.nutrition.fatG.total)}g`
+                            : '—'}
+                        </strong>
+                        <p>
+                          {summary.today.nutrition.fatG.total === null
+                            ? 'No stored values yet'
+                            : `from ${summary.today.nutrition.fatG.knownCount} of ${summary.today.nutrition.fatG.itemCount} items`}
+                        </p>
+                      </div>
+                    </article>
+                  </section>
+                  <p className="dashboard-muted">
+                    {summary.today.nutrition.mealCount}{' '}
+                    {summary.today.nutrition.mealCount === 1 ? 'meal' : 'meals'} logged ·{' '}
+                    {summary.today.nutrition.itemCount}{' '}
+                    {summary.today.nutrition.itemCount === 1 ? 'item' : 'items'}.
+                    Missing nutrient values stay blank rather than zero.
+                  </p>
+                </>
               )}
             </article>
 

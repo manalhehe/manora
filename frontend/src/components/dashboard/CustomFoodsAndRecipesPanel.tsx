@@ -37,9 +37,12 @@ interface CustomFoodsAndRecipesPanelProps {
   selectedDate: string
   submitting: boolean
   onCreateCustomFood: (input: CreateCustomFoodInput) => Promise<void>
+  onUpdateCustomFood: (foodId: number, input: CreateCustomFoodInput) => Promise<void>
   onDeleteCustomFood: (foodId: number) => Promise<void>
   onCreateRecipe: (input: CreateRecipeInput) => Promise<void>
+  onUpdateRecipe: (recipeId: number, input: CreateRecipeInput) => Promise<void>
   onDeleteRecipe: (recipeId: number) => Promise<void>
+  onSearchLibrary: (query: string) => Promise<void>
   onLogToMeal: (
     target: { mealId: number } | { mealType: MealType; consumedOn: string },
     item: MealItemInput,
@@ -59,9 +62,12 @@ export default function CustomFoodsAndRecipesPanel({
   selectedDate,
   submitting,
   onCreateCustomFood,
+  onUpdateCustomFood,
   onDeleteCustomFood,
   onCreateRecipe,
+  onUpdateRecipe,
   onDeleteRecipe,
+  onSearchLibrary,
   onLogToMeal,
 }: CustomFoodsAndRecipesPanelProps) {
   const formId = useId()
@@ -89,8 +95,91 @@ export default function CustomFoodsAndRecipesPanel({
     {},
   )
 
+  const [editingCustomFoodId, setEditingCustomFoodId] = useState<number | null>(null)
+  const [editingRecipeId, setEditingRecipeId] = useState<number | null>(null)
+  const [libraryQuery, setLibraryQuery] = useState('')
+
   const [targetMealChoice, setTargetMealChoice] = useState('')
   const [newMealType, setNewMealType] = useState<MealType>('lunch')
+
+  const resetCustomFoodForm = () => {
+    setEditingCustomFoodId(null)
+    onCustomFoodNameChange('')
+    setBrand('')
+    setCategory('')
+    setBarcode('')
+    setBasisQuantityG('100')
+    setServingSize('')
+    setServingUnit('')
+    setCaloriesKcal('')
+    setProteinG('')
+    setCarbohydratesG('')
+    setFatG('')
+    setFoodNotes('')
+    setFoodError('')
+    setFoodDetails({})
+  }
+
+  const startEditCustomFood = (food: CustomFood) => {
+    onTabChange('custom')
+    setEditingCustomFoodId(food.id)
+    onCustomFoodNameChange(food.name)
+    setBrand(food.brand ?? '')
+    setCategory(food.category ?? '')
+    setBarcode(food.barcode ?? '')
+    setBasisQuantityG(String(food.basisQuantityG))
+    setServingSize(food.servingSize !== null ? String(food.servingSize) : '')
+    setServingUnit(food.servingUnit ?? '')
+    setCaloriesKcal(food.caloriesKcal !== null ? String(food.caloriesKcal) : '')
+    setProteinG(food.proteinG !== null ? String(food.proteinG) : '')
+    setCarbohydratesG(food.carbohydratesG !== null ? String(food.carbohydratesG) : '')
+    setFatG(food.fatG !== null ? String(food.fatG) : '')
+    setFoodNotes(food.notes ?? '')
+    setFoodError('')
+    setFoodDetails({})
+  }
+
+  const resetRecipeForm = () => {
+    setEditingRecipeId(null)
+    setRecipeName('')
+    setRecipeCategory('')
+    setRecipeServings('2')
+    setRecipeNotes('')
+    setRecipeError('')
+    setRecipeDetails({})
+    onRecipeIngredientsChange(() => [createEmptyRecipeIngredient()])
+  }
+
+  const startEditRecipe = (recipe: Recipe) => {
+    onTabChange('recipes')
+    setEditingRecipeId(recipe.id)
+    setRecipeName(recipe.name)
+    setRecipeCategory(recipe.category ?? '')
+    setRecipeServings(String(recipe.servings))
+    setRecipeNotes(recipe.notes ?? '')
+    setRecipeError('')
+    setRecipeDetails({})
+    onRecipeIngredientsChange(() =>
+      recipe.ingredients.length > 0
+        ? recipe.ingredients.map((item) => ({
+            foodName: item.foodName,
+            quantityGrams: String(item.quantityGrams),
+            nutritionSource: item.nutritionSource,
+            sourceFoodId: item.sourceFoodId,
+            caloriesKcal: item.caloriesKcal !== null ? String(item.caloriesKcal) : '',
+            proteinG: item.proteinG !== null ? String(item.proteinG) : '',
+            carbohydratesG:
+              item.carbohydratesG !== null ? String(item.carbohydratesG) : '',
+            fatG: item.fatG !== null ? String(item.fatG) : '',
+          }))
+        : [createEmptyRecipeIngredient()],
+    )
+  }
+
+  const handleLibrarySearchSubmit = (event: FormEvent) => {
+    event.preventDefault()
+    void onSearchLibrary(libraryQuery)
+  }
 
   const handleCreateCustomFood = async (event: FormEvent) => {
     event.preventDefault()
@@ -120,19 +209,12 @@ export default function CustomFoodsAndRecipesPanel({
     }
 
     try {
-      await onCreateCustomFood(validation.value)
-      onCustomFoodNameChange('')
-      setBrand('')
-      setCategory('')
-      setBarcode('')
-      setBasisQuantityG('100')
-      setServingSize('')
-      setServingUnit('')
-      setCaloriesKcal('')
-      setProteinG('')
-      setCarbohydratesG('')
-      setFatG('')
-      setFoodNotes('')
+      if (editingCustomFoodId !== null) {
+        await onUpdateCustomFood(editingCustomFoodId, validation.value)
+      } else {
+        await onCreateCustomFood(validation.value)
+      }
+      resetCustomFoodForm()
     } catch (requestError) {
       if (requestError instanceof NutritionApiError && requestError.details) {
         setFoodDetails(requestError.details)
@@ -166,12 +248,12 @@ export default function CustomFoodsAndRecipesPanel({
     }
 
     try {
-      await onCreateRecipe(validation.value)
-      setRecipeName('')
-      setRecipeCategory('')
-      setRecipeServings('2')
-      setRecipeNotes('')
-      onRecipeIngredientsChange(() => [createEmptyRecipeIngredient()])
+      if (editingRecipeId !== null) {
+        await onUpdateRecipe(editingRecipeId, validation.value)
+      } else {
+        await onCreateRecipe(validation.value)
+      }
+      resetRecipeForm()
     } catch (requestError) {
       if (requestError instanceof NutritionApiError && requestError.details) {
         setRecipeDetails(requestError.details)
@@ -307,6 +389,48 @@ export default function CustomFoodsAndRecipesPanel({
         )}
       </div>
 
+      <form
+        className="nutrition-search-form library-target-row"
+        onSubmit={handleLibrarySearchSubmit}
+        noValidate
+      >
+        <div className="form-field">
+          <label htmlFor={`${formId}-library-search`}>
+            Search personal foods &amp; recipes
+          </label>
+          <div className="nutrition-item-summary">
+            <input
+              id={`${formId}-library-search`}
+              value={libraryQuery}
+              onChange={(event) => setLibraryQuery(event.target.value)}
+              placeholder="Filter by name, brand, category, or barcode"
+              maxLength={100}
+            />
+            <div className="nutrition-item-buttons">
+              <button
+                className="dashboard-secondary-button"
+                type="submit"
+                disabled={submitting}
+              >
+                Filter
+              </button>
+              {libraryQuery.trim() !== '' && (
+                <button
+                  className="dashboard-text-button"
+                  type="button"
+                  onClick={() => {
+                    setLibraryQuery('')
+                    void onSearchLibrary('')
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </form>
+
       {activeTab === 'custom' ? (
         <div className="nutrition-library-grid">
           <form
@@ -314,7 +438,7 @@ export default function CustomFoodsAndRecipesPanel({
             onSubmit={(event) => void handleCreateCustomFood(event)}
             noValidate
           >
-            <h3>Save a custom food</h3>
+            <h3>{editingCustomFoodId !== null ? 'Edit custom food' : 'Save a custom food'}</h3>
             {foodError && (
               <p className="field-error nutrition-form-alert" role="alert">
                 {foodError}
@@ -481,12 +605,26 @@ export default function CustomFoodsAndRecipesPanel({
                 />
               </div>
               <div className="nutrition-form-actions">
+                {editingCustomFoodId !== null && (
+                  <button
+                    className="dashboard-secondary-button"
+                    type="button"
+                    disabled={submitting}
+                    onClick={resetCustomFoodForm}
+                  >
+                    Cancel edit
+                  </button>
+                )}
                 <button
                   className="dashboard-action"
                   type="submit"
                   disabled={submitting}
                 >
-                  {submitting ? 'Saving…' : 'Save custom food'}
+                  {submitting
+                    ? 'Saving…'
+                    : editingCustomFoodId !== null
+                      ? 'Save changes'
+                      : 'Save custom food'}
                 </button>
               </div>
             </div>
@@ -536,10 +674,21 @@ export default function CustomFoodsAndRecipesPanel({
                       Log {food.basisQuantityG}g
                     </button>
                     <button
+                      className="dashboard-secondary-button"
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => startEditCustomFood(food)}
+                    >
+                      Edit
+                    </button>
+                    <button
                       className="dashboard-text-button"
                       type="button"
                       disabled={submitting}
-                      onClick={() => void onDeleteCustomFood(food.id)}
+                      onClick={() => {
+                        if (editingCustomFoodId === food.id) resetCustomFoodForm()
+                        void onDeleteCustomFood(food.id)
+                      }}
                     >
                       Delete
                     </button>
@@ -556,7 +705,7 @@ export default function CustomFoodsAndRecipesPanel({
             onSubmit={(event) => void handleCreateRecipe(event)}
             noValidate
           >
-            <h3>Build a homemade recipe or composite meal</h3>
+            <h3>{editingRecipeId !== null ? 'Edit recipe' : 'Build a homemade recipe or composite meal'}</h3>
             {recipeError && (
               <p className="field-error nutrition-form-alert" role="alert">
                 {recipeError}
@@ -780,12 +929,26 @@ export default function CustomFoodsAndRecipesPanel({
                 />
               </div>
               <div className="nutrition-form-actions">
+                {editingRecipeId !== null && (
+                  <button
+                    className="dashboard-secondary-button"
+                    type="button"
+                    disabled={submitting}
+                    onClick={resetRecipeForm}
+                  >
+                    Cancel edit
+                  </button>
+                )}
                 <button
                   className="dashboard-action"
                   type="submit"
                   disabled={submitting}
                 >
-                  {submitting ? 'Saving…' : 'Save recipe'}
+                  {submitting
+                    ? 'Saving…'
+                    : editingRecipeId !== null
+                      ? 'Save recipe changes'
+                      : 'Save recipe'}
                 </button>
               </div>
             </div>
@@ -848,10 +1011,21 @@ export default function CustomFoodsAndRecipesPanel({
                       Log 1 serving
                     </button>
                     <button
+                      className="dashboard-secondary-button"
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => startEditRecipe(recipe)}
+                    >
+                      Edit
+                    </button>
+                    <button
                       className="dashboard-text-button"
                       type="button"
                       disabled={submitting}
-                      onClick={() => void onDeleteRecipe(recipe.id)}
+                      onClick={() => {
+                        if (editingRecipeId === recipe.id) resetRecipeForm()
+                        void onDeleteRecipe(recipe.id)
+                      }}
                     >
                       Delete
                     </button>

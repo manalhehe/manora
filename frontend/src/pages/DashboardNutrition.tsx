@@ -25,8 +25,10 @@ import {
   listMeals,
   listRecipes,
   NutritionApiError,
+  updateCustomFood,
   updateMeal,
   updateMealItem,
+  updateRecipe,
 } from '../services/nutrition.service'
 import type {
   CreateCustomFoodInput,
@@ -99,10 +101,10 @@ export default function DashboardNutrition() {
   const [formError, setFormError] = useState('')
   const [formDetails, setFormDetails] = useState<Record<string, string>>({})
 
-  const loadLibrary = async () => {
+  const loadLibrary = async (query?: string) => {
     const [customResponse, recipesResponse] = await Promise.all([
-      listCustomFoods(),
-      listRecipes(),
+      listCustomFoods(query),
+      listRecipes(query),
     ])
     setCustomFoods(customResponse.customFoods)
     setRecipes(recipesResponse.recipes)
@@ -287,6 +289,14 @@ export default function DashboardNutrition() {
       true,
     )
 
+  const handleUpdateCustomFood = (foodId: number, input: CreateCustomFoodInput) =>
+    runMutation(
+      () => updateCustomFood(foodId, input),
+      'Could not update custom food.',
+      true,
+      true,
+    )
+
   const handleDeleteCustomFood = (foodId: number) =>
     runMutation(
       () => deleteCustomFood(foodId),
@@ -303,6 +313,14 @@ export default function DashboardNutrition() {
       true,
     )
 
+  const handleUpdateRecipe = (recipeId: number, input: CreateRecipeInput) =>
+    runMutation(
+      () => updateRecipe(recipeId, input),
+      'Could not update recipe.',
+      true,
+      true,
+    )
+
   const handleDeleteRecipe = (recipeId: number) =>
     runMutation(
       () => deleteRecipe(recipeId),
@@ -310,6 +328,19 @@ export default function DashboardNutrition() {
       false,
       true,
     )
+
+  const handleSearchLibrary = async (query: string) => {
+    setError('')
+    try {
+      await loadLibrary(query.trim() || undefined)
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not filter personal food library.',
+      )
+    }
+  }
 
   const handleUseFoodInRecipe = (
     food: NormalizedFoodResult,
@@ -558,9 +589,12 @@ export default function DashboardNutrition() {
         selectedDate={selectedDate}
         submitting={submitting}
         onCreateCustomFood={handleCreateCustomFood}
+        onUpdateCustomFood={handleUpdateCustomFood}
         onDeleteCustomFood={handleDeleteCustomFood}
         onCreateRecipe={handleCreateRecipe}
+        onUpdateRecipe={handleUpdateRecipe}
         onDeleteRecipe={handleDeleteRecipe}
+        onSearchLibrary={handleSearchLibrary}
         onLogToMeal={handleAddFoodToMeal}
       />
 

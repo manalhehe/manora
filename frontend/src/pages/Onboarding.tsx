@@ -510,7 +510,7 @@ function Onboarding() {
     try {
       await completeOnboarding()
       await refreshOnboarding()
-      navigate('/welcome', { replace: true })
+      navigate('/dashboard', { replace: true })
     } catch (error) {
       applyError(error)
     } finally {

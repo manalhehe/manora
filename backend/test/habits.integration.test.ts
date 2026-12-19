@@ -132,6 +132,45 @@ test("habits: ownership, completion idempotency, and archive history", async () 
     );
     assert.equal(complete.status, 200);
 
+    // Rename a COMPLETED habit — completedToday must remain true
+    const renameCompleted = await send(
+      `/api/habits/${habitId}`,
+      "PATCH",
+      { name: "Brisk morning walk" },
+      jordanCookie,
+    );
+    assert.equal(renameCompleted.status, 200);
+    const renameCompletedBody = (await renameCompleted.json()) as {
+      habit: { name: string; completedToday: boolean; completionCount: number };
+    };
+    assert.equal(renameCompletedBody.habit.name, "Brisk morning walk");
+    assert.equal(renameCompletedBody.habit.completedToday, true);
+    assert.equal(renameCompletedBody.habit.completionCount, 1);
+
+    // Rename an INCOMPLETE habit — completedToday must be false
+    const incompleteHabitCreate = await send(
+      "/api/habits",
+      "POST",
+      { name: "Evening stretch" },
+      jordanCookie,
+    );
+    assert.equal(incompleteHabitCreate.status, 201);
+    const incompleteId = (
+      (await incompleteHabitCreate.json()) as { habit: { id: number } }
+    ).habit.id;
+    const renameIncomplete = await send(
+      `/api/habits/${incompleteId}`,
+      "PATCH",
+      { name: "Evening mobility" },
+      jordanCookie,
+    );
+    assert.equal(renameIncomplete.status, 200);
+    const renameIncompleteBody = (await renameIncomplete.json()) as {
+      habit: { name: string; completedToday: boolean };
+    };
+    assert.equal(renameIncompleteBody.habit.name, "Evening mobility");
+    assert.equal(renameIncompleteBody.habit.completedToday, false);
+
     const duplicateComplete = await send(
       `/api/habits/${habitId}/completions`,
       "PUT",
