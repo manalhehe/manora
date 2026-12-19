@@ -14,6 +14,10 @@ export interface AppConfig {
   foodProviderTimeoutMs: number;
   weightMinKg: number;
   weightMaxKg: number;
+  waterMinEntryMl: number;
+  waterMaxEntryMl: number;
+  waterMinGoalMl: number;
+  waterMaxGoalMl: number;
 }
 
 export function getConfig(): AppConfig {
@@ -63,6 +67,28 @@ export function getConfig(): AppConfig {
     );
   }
 
+  const waterMinEntryMl = Number(process.env.WATER_MIN_ENTRY_ML ?? 10);
+  const waterMaxEntryMl = Number(process.env.WATER_MAX_ENTRY_ML ?? 5000);
+  if (!Number.isInteger(waterMinEntryMl) || waterMinEntryMl < 1) {
+    throw new Error("WATER_MIN_ENTRY_ML must be a positive integer.");
+  }
+  if (!Number.isInteger(waterMaxEntryMl) || waterMaxEntryMl <= waterMinEntryMl) {
+    throw new Error(
+      "WATER_MAX_ENTRY_ML must be an integer greater than WATER_MIN_ENTRY_ML.",
+    );
+  }
+
+  const waterMinGoalMl = Number(process.env.WATER_MIN_GOAL_ML ?? 250);
+  const waterMaxGoalMl = Number(process.env.WATER_MAX_GOAL_ML ?? 10000);
+  if (!Number.isInteger(waterMinGoalMl) || waterMinGoalMl < 1) {
+    throw new Error("WATER_MIN_GOAL_ML must be a positive integer.");
+  }
+  if (!Number.isInteger(waterMaxGoalMl) || waterMaxGoalMl <= waterMinGoalMl) {
+    throw new Error(
+      "WATER_MAX_GOAL_ML must be an integer greater than WATER_MIN_GOAL_ML.",
+    );
+  }
+
   return {
     port,
     frontendOrigin,
@@ -87,5 +113,9 @@ export function getConfig(): AppConfig {
     foodProviderTimeoutMs,
     weightMinKg,
     weightMaxKg,
+    waterMinEntryMl,
+    waterMaxEntryMl,
+    waterMinGoalMl,
+    waterMaxGoalMl,
   };
 }

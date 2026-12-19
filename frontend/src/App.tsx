@@ -12,6 +12,7 @@ import DashboardGoals from './pages/DashboardGoals'
 import DashboardHabits from './pages/DashboardHabits'
 import DashboardActivities from './pages/DashboardActivities'
 import DashboardNutrition from './pages/DashboardNutrition'
+import DashboardWater from './pages/DashboardWater'
 import DashboardWeight from './pages/DashboardWeight'
 import DashboardProgress from './pages/DashboardProgress'
 
@@ -67,6 +68,7 @@ function RequireAuth() {
   if (location.pathname === '/dashboard/habits') return <DashboardHabits />
   if (location.pathname === '/dashboard/activities') return <DashboardActivities />
   if (location.pathname === '/dashboard/nutrition') return <DashboardNutrition />
+  if (location.pathname === '/dashboard/water') return <DashboardWater />
   if (location.pathname === '/dashboard/weight') return <DashboardWeight />
   if (location.pathname === '/dashboard/progress') return <DashboardProgress />
   return <Navigate to="/dashboard" replace />
@@ -103,6 +105,7 @@ function AppRoutes() {
       <Route path="/dashboard/habits" element={<RequireAuth />} />
       <Route path="/dashboard/activities" element={<RequireAuth />} />
       <Route path="/dashboard/nutrition" element={<RequireAuth />} />
+      <Route path="/dashboard/water" element={<RequireAuth />} />
       <Route path="/dashboard/weight" element={<RequireAuth />} />
       <Route path="/dashboard/progress" element={<RequireAuth />} />
       <Route path="*" element={<Navigate to="/" replace />} />

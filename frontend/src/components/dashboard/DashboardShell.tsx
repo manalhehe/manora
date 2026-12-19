@@ -6,6 +6,7 @@ import {
   BrandLeafIcon,
   ChartIcon,
   CheckCircleIcon,
+  DropIcon,
   HomeIcon,
   LogOutIcon,
   NutritionIcon,
@@ -20,6 +21,7 @@ const navigation = [
   { to: '/dashboard/habits', label: 'Habits', Icon: CheckCircleIcon },
   { to: '/dashboard/activities', label: 'Activities', Icon: ActivityIcon },
   { to: '/dashboard/nutrition', label: 'Nutrition', Icon: NutritionIcon },
+  { to: '/dashboard/water', label: 'Water', Icon: DropIcon },
   { to: '/dashboard/weight', label: 'Weight', Icon: ScaleIcon },
   { to: '/dashboard/progress', label: 'Progress', Icon: ChartIcon },
 ]

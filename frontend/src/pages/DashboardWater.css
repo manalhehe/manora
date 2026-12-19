@@ -1,0 +1,540 @@
+/* ==========================================================================
+   MANORA — Modern Luxury Wellness Water Tracking
+   ========================================================================== */
+
+.water-section-eyebrow {
+  margin: 0 0 2px;
+  color: var(--color-blue-deep);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.water-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---------- Deep-Plum Hydration Hero ---------- */
+.water-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  padding: 32px 36px;
+  border-radius: 26px;
+  background: var(--grad-plum);
+  color: #f8f2eb;
+  box-shadow: var(--shadow-elevated);
+  overflow: hidden;
+}
+
+.water-hero::before {
+  content: '';
+  position: absolute;
+  inset: auto auto -40% -15%;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(107 159 209 / 28%), transparent 68%);
+  pointer-events: none;
+}
+
+.water-ring-wrap {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 188px;
+  height: 188px;
+  flex-shrink: 0;
+}
+
+.water-ring-svg {
+  display: block;
+}
+
+.water-ring-arc {
+  transition: stroke-dashoffset 420ms var(--ease-out);
+}
+
+.water-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.water-ring-pct {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #f8f2eb;
+}
+
+.water-ring-center span {
+  margin-top: 6px;
+  font-size: 12px;
+  color: rgb(248 242 235 / 72%);
+}
+
+.water-hero-details {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 10px;
+}
+
+.water-hero-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.water-hero-total strong {
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 4.5vw, 44px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: #f8f2eb;
+}
+
+.water-hero-total span {
+  font-size: 16px;
+  color: #e3eef7;
+}
+
+.water-hero-status {
+  margin: 0;
+  color: rgb(248 242 235 / 80%);
+  font-size: 14.5px;
+}
+
+.water-hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+/* ---------- Quick Add Panel ---------- */
+.water-quick-panel {
+  display: grid;
+  gap: 18px;
+}
+
+.water-unit-badge {
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-blue-soft);
+  color: var(--color-blue-deep);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.water-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.water-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: #f1e9df;
+  color: var(--color-plum);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.water-preset-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--color-blue-deep);
+  background: var(--color-blue-soft);
+}
+
+.water-preset-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.water-preset-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 4px;
+  border-radius: 11px;
+  background: var(--color-blue-soft);
+  color: var(--color-blue-deep);
+}
+
+.water-preset-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.water-preset-btn strong {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.water-preset-btn small {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.water-custom-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.water-custom-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  white-space: nowrap;
+}
+
+.water-quick-error {
+  margin: 0;
+}
+
+/* ---------- 7-Day History Strip ---------- */
+.water-week-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.water-week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.water-week-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 6px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+
+.water-week-col:hover {
+  background: rgb(241 233 223 / 65%);
+}
+
+.water-week-col.is-selected {
+  border-color: var(--color-blue-deep);
+  background: var(--color-blue-soft);
+}
+
+.water-week-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 22px;
+  height: 92px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-cream-deep);
+  overflow: hidden;
+}
+
+.water-week-fill {
+  width: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-blue);
+  transition: height 320ms var(--ease-out);
+}
+
+.water-week-col.is-met .water-week-fill {
+  background: linear-gradient(180deg, #6b9fd1 0%, #5a42a2 100%);
+}
+
+.water-week-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-plum);
+}
+
+.water-week-val {
+  font-size: 11px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+/* ---------- Entry List ---------- */
+.water-entry-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.water-entry-row:last-child {
+  border-bottom: 0;
+}
+
+.water-entry-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--color-blue-soft);
+  color: var(--color-blue-deep);
+}
+
+.water-entry-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.water-entry-main strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--color-plum);
+}
+
+.water-entry-main small {
+  color: var(--color-muted);
+  font-size: 12.5px;
+}
+
+/* ---------- Modal Helpers ---------- */
+.water-modal-hint {
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #f1e9df;
+  color: var(--color-ink-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.water-field-note {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.water-unit-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.water-unit-toggle button {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-ink-soft);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.water-unit-toggle button.is-active {
+  border-color: var(--color-plum);
+  background: var(--color-plum);
+  color: #f8f2eb;
+}
+
+.water-reminder-box {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: #f1e9df;
+}
+
+.water-reminder-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.water-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-plum);
+  cursor: pointer;
+}
+
+.water-pref-badge {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--color-pink-soft);
+  color: #8c2356;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.water-reminder-disclaimer {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+/* ---------- Dashboard Overview Hydration Card ---------- */
+.water-summary-row {
+  display: grid;
+  gap: 12px;
+}
+
+.water-summary-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.water-summary-top strong {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--color-plum);
+}
+
+.water-summary-top span {
+  font-size: 13.5px;
+  color: var(--color-muted);
+}
+
+.water-summary-track {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-cream-deep);
+  overflow: hidden;
+}
+
+.water-summary-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #6b9fd1 0%, #7b62c4 100%);
+  transition: width 320ms var(--ease-out);
+}
+
+/* ---------- Responsive Breakpoints ---------- */
+@media (max-width: 1024px) {
+  .water-hero {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    padding: 28px 24px;
+  }
+
+  .water-hero-total {
+    justify-content: center;
+  }
+
+  .water-hero-details {
+    width: 100%;
+  }
+
+  .water-preset-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .water-custom-form {
+    grid-template-columns: 1fr;
+  }
+
+  .water-custom-submit {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .water-week-grid {
+    overflow-x: auto;
+    grid-template-columns: repeat(7, minmax(60px, 1fr));
+    padding-bottom: 4px;
+  }
+}
+
+@media (max-width: 560px) {
+  .water-header-actions {
+    width: 100%;
+  }
+
+  .water-header-actions .dashboard-secondary-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .water-hero {
+    padding: 22px 16px;
+    border-radius: 22px;
+  }
+
+  .water-hero-metrics {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .water-entry-row {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .water-entry-row .weight-history-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .water-unit-toggle {
+    grid-template-columns: 1fr;
+  }
+}

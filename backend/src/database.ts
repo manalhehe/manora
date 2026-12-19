@@ -244,6 +244,43 @@ export function getDatabase(): Database.Database {
 
     CREATE INDEX IF NOT EXISTS idx_weight_measurements_user_date
       ON weight_measurements(user_id, measured_on DESC, id DESC);
+
+    CREATE TABLE IF NOT EXISTS water_settings (
+      user_id INTEGER PRIMARY KEY,
+      daily_goal_ml INTEGER NOT NULL DEFAULT 2000
+        CHECK (daily_goal_ml > 0),
+      preferred_unit TEXT NOT NULL DEFAULT 'ml'
+        CHECK (preferred_unit IN ('ml', 'oz')),
+      reminders_enabled INTEGER NOT NULL DEFAULT 0
+        CHECK (reminders_enabled IN (0, 1)),
+      reminder_interval_minutes INTEGER NOT NULL DEFAULT 120
+        CHECK (reminder_interval_minutes BETWEEN 30 AND 480),
+      reminder_start_time TEXT NOT NULL DEFAULT '08:00',
+      reminder_end_time TEXT NOT NULL DEFAULT '21:00',
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS water_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      amount_ml INTEGER NOT NULL
+        CHECK (amount_ml > 0),
+      consumed_on TEXT NOT NULL,
+      consumed_time TEXT,
+      client_request_id TEXT,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_water_entries_user_date
+      ON water_entries(user_id, consumed_on DESC, id DESC);
+
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_water_entries_user_request_id
+      ON water_entries(user_id, client_request_id)
+      WHERE client_request_id IS NOT NULL;
   `);
 
   migrateUserOnboardingCurrentStep(database);

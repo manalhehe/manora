@@ -27,15 +27,22 @@ import {
   getDashboardSummary,
 } from '../services/dashboard.service'
 import { getLatestWeight } from '../services/weight.service'
+import { getWaterDay } from '../services/water.service'
+import { formatWaterAmount } from '../utils/water'
 import type { DashboardSummary } from '../types/dashboard'
 import type { WeightStats } from '../types/weight'
+import type { WaterDailySummary, WaterSettings } from '../types/water'
 import './DashboardWeight.css'
+import './DashboardWater.css'
 
 export default function Dashboard() {
   const { user } = useAuth()
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [weightStats, setWeightStats] = useState<WeightStats | null>(null)
   const [weightError, setWeightError] = useState('')
+  const [waterSummary, setWaterSummary] = useState<WaterDailySummary | null>(null)
+  const [waterSettings, setWaterSettings] = useState<WaterSettings | null>(null)
+  const [waterError, setWaterError] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -43,10 +50,12 @@ export default function Dashboard() {
     setLoading(true)
     setError('')
     setWeightError('')
+    setWaterError('')
     try {
-      const [dashboardResult, weightResult] = await Promise.allSettled([
+      const [dashboardResult, weightResult, waterResult] = await Promise.allSettled([
         getDashboardSummary(),
         getLatestWeight(),
+        getWaterDay(),
       ])
       if (dashboardResult.status === 'fulfilled') {
         setSummary(dashboardResult.value.dashboard)
@@ -58,6 +67,14 @@ export default function Dashboard() {
       } else {
         setWeightStats(null)
         setWeightError('Could not load weight summary.')
+      }
+      if (waterResult.status === 'fulfilled') {
+        setWaterSummary(waterResult.value.summary)
+        setWaterSettings(waterResult.value.settings)
+      } else {
+        setWaterSummary(null)
+        setWaterSettings(null)
+        setWaterError('Could not load hydration summary.')
       }
     } catch (requestError) {
       setError(
@@ -73,9 +90,10 @@ export default function Dashboard() {
   useEffect(() => {
     void (async () => {
       try {
-        const [dashboardResult, weightResult] = await Promise.allSettled([
+        const [dashboardResult, weightResult, waterResult] = await Promise.allSettled([
           getDashboardSummary(),
           getLatestWeight(),
+          getWaterDay(),
         ])
         if (dashboardResult.status === 'fulfilled') {
           setSummary(dashboardResult.value.dashboard)
@@ -87,6 +105,14 @@ export default function Dashboard() {
         } else {
           setWeightStats(null)
           setWeightError('Could not load weight summary.')
+        }
+        if (waterResult.status === 'fulfilled') {
+          setWaterSummary(waterResult.value.summary)
+          setWaterSettings(waterResult.value.settings)
+        } else {
+          setWaterSummary(null)
+          setWaterSettings(null)
+          setWaterError('Could not load hydration summary.')
         }
       } catch (requestError) {
         setError(
@@ -383,6 +409,54 @@ export default function Dashboard() {
                     Missing nutrient values stay blank rather than zero.
                   </p>
                 </>
+              )}
+            </article>
+
+            <article className="dashboard-panel wide">
+              <div className="panel-heading">
+                <div>
+                  <p>Today</p>
+                  <h2>Hydration</h2>
+                </div>
+                <Link to="/dashboard/water">Open water</Link>
+              </div>
+              {waterError ? (
+                <p className="dashboard-muted">{waterError}</p>
+              ) : !waterSummary || !waterSettings ? (
+                <div className="dashboard-empty compact">
+                  <h3>Start tracking your hydration</h3>
+                  <p>Log your water intake to track daily progress.</p>
+                  <Link to="/dashboard/water">Open water tracker</Link>
+                </div>
+              ) : (
+                <div className="water-summary-row">
+                  <div className="water-summary-top">
+                    <strong>
+                      {formatWaterAmount(waterSummary.totalMl, waterSettings.preferredUnit)}
+                    </strong>
+                    <span>
+                      of {formatWaterAmount(waterSummary.goalMl, waterSettings.preferredUnit)} ·{' '}
+                      {waterSummary.goalMet
+                        ? 'Daily goal reached'
+                        : `${formatWaterAmount(waterSummary.remainingMl, waterSettings.preferredUnit)} remaining`}
+                    </span>
+                  </div>
+                  <div
+                    className="water-summary-track"
+                    role="progressbar"
+                    aria-label="Today's water progress"
+                    aria-valuemin={0}
+                    aria-valuemax={waterSummary.goalMl}
+                    aria-valuenow={Math.min(waterSummary.totalMl, waterSummary.goalMl)}
+                  >
+                    <div
+                      className="water-summary-fill"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, waterSummary.progressPct))}%`,
+                      }}
+                    />
+                  </div>
+                </div>
               )}
             </article>
 

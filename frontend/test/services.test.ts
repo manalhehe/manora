@@ -22,6 +22,10 @@ import {
   OnboardingApiError,
 } from '../src/services/onboarding.service.ts'
 import {
+  getWaterDay,
+  WaterApiError,
+} from '../src/services/water.service.ts'
+import {
   createWeightMeasurement,
   deleteWeightMeasurement,
   getLatestWeight,
@@ -68,6 +72,11 @@ const SERVICES = [
     name: 'weight.service',
     call: () => listWeightMeasurements(),
     ErrorClass: WeightApiError,
+  },
+  {
+    name: 'water.service',
+    call: () => getWaterDay(),
+    ErrorClass: WaterApiError,
   },
 ] as const
 
