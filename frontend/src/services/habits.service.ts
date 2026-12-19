@@ -41,19 +41,38 @@ async function request<T>(
     )
   }
   if (response.status === 204) return undefined as T
-  const body: unknown = await response.json()
+  let body: unknown = null
+  const text = await response.text()
+  if (text.trim().length > 0) {
+    try {
+      body = JSON.parse(text)
+    } catch {
+      body = null
+    }
+  }
+
   if (!response.ok) {
     const record = isRecord(body) ? body : {}
     throw new HabitsApiError(
       typeof record.error === 'string'
         ? record.error
-        : 'Something went wrong. Please try again.',
+        : response.status >= 500
+          ? 'Could not reach the MANORA server. Please try again.'
+          : 'Something went wrong. Please try again.',
       response.status,
       isRecord(record.details)
         ? (record.details as Record<string, string>)
         : undefined,
     )
   }
+
+  if (body === null) {
+    throw new HabitsApiError(
+      'MANORA returned an invalid habits response.',
+      502,
+    )
+  }
+
   return body as T
 }
 

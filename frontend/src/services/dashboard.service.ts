@@ -43,7 +43,16 @@ async function request<T>(
       0,
     )
   }
-  const body: unknown = await response.json()
+  let body: unknown = null
+  const text = await response.text()
+  if (text.trim().length > 0) {
+    try {
+      body = JSON.parse(text)
+    } catch {
+      body = null
+    }
+  }
+
   if (!response.ok) {
     const record = isRecord(body) ? body : {}
     const details = isRecord(record.details)
@@ -57,11 +66,21 @@ async function request<T>(
     throw new DashboardApiError(
       typeof record.error === 'string'
         ? record.error
-        : 'Something went wrong. Please try again.',
+        : response.status >= 500
+          ? 'Could not reach the MANORA server. Please try again.'
+          : 'Something went wrong. Please try again.',
       response.status,
       details,
     )
   }
+
+  if (body === null) {
+    throw new DashboardApiError(
+      'MANORA returned an invalid dashboard response.',
+      502,
+    )
+  }
+
   return body as T
 }
 

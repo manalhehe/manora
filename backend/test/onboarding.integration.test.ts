@@ -358,23 +358,77 @@ test("onboarding drafts, validation, completion, and user isolation", async () =
       "Jordan",
     );
 
-    const editCompletedDraft = await send(
-      "/api/onboarding/profile",
-      "PUT",
-      { preferredName: "Jordan Edited", timezone: "Europe/London" },
-      jordanCookie,
-    );
-    assert.equal(editCompletedDraft.status, 200);
-    const editedDraft = await send(
+    const beforeEdit = await send(
       "/api/onboarding",
       "GET",
       undefined,
       jordanCookie,
     );
-    const editedDraftBody = (await editedDraft.json()) as {
-      onboarding: { completed: boolean };
+    const beforeEditBody = (await beforeEdit.json()) as {
+      onboarding: { completed: boolean; completedAt: string; currentStep: number };
     };
-    assert.equal(editedDraftBody.onboarding.completed, false);
+    assert.equal(beforeEditBody.onboarding.completed, true);
+    assert.ok(beforeEditBody.onboarding.completedAt);
+
+    const editCompletedProfile = await send(
+      "/api/onboarding/profile",
+      "PUT",
+      { preferredName: "Jordan Edited", timezone: "Europe/London" },
+      jordanCookie,
+    );
+    assert.equal(editCompletedProfile.status, 200);
+    const afterProfileBody = (await editCompletedProfile.json()) as {
+      onboarding: { completed: boolean; completedAt: string; currentStep: number };
+    };
+    assert.equal(afterProfileBody.onboarding.completed, true);
+    assert.equal(
+      afterProfileBody.onboarding.completedAt,
+      beforeEditBody.onboarding.completedAt,
+    );
+    assert.equal(
+      afterProfileBody.onboarding.currentStep,
+      beforeEditBody.onboarding.currentStep,
+    );
+
+    const editCompletedActivities = await send(
+      "/api/onboarding/activities",
+      "PUT",
+      { activities: ["walking", "yoga"] },
+      jordanCookie,
+    );
+    assert.equal(editCompletedActivities.status, 200);
+    const afterActivitiesBody = (await editCompletedActivities.json()) as {
+      onboarding: { completed: boolean; completedAt: string; currentStep: number };
+    };
+    assert.equal(afterActivitiesBody.onboarding.completed, true);
+    assert.equal(
+      afterActivitiesBody.onboarding.completedAt,
+      beforeEditBody.onboarding.completedAt,
+    );
+    assert.equal(
+      afterActivitiesBody.onboarding.currentStep,
+      beforeEditBody.onboarding.currentStep,
+    );
+
+    const editCompletedLifestyle = await send(
+      "/api/onboarding/lifestyle",
+      "PUT",
+      { lifestyle: ["morning", "outdoors"] },
+      jordanCookie,
+    );
+    assert.equal(editCompletedLifestyle.status, 200);
+    const afterLifestyleBody = (await editCompletedLifestyle.json()) as {
+      onboarding: { completed: boolean; completedAt: string; currentStep: number };
+    };
+    assert.equal(afterLifestyleBody.onboarding.completed, true);
+    assert.equal(
+      afterLifestyleBody.onboarding.completedAt,
+      beforeEditBody.onboarding.completedAt,
+    );
+    assert.equal(
+      afterLifestyleBody.onboarding.currentStep,
+      beforeEditBody.onboarding.currentStep,
+    );
 
     const repeatedCompletion = await send(
       "/api/onboarding/complete",

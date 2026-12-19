@@ -632,3 +632,188 @@ test("Stage D: global food search, provider failure isolation, custom foods, rec
     rmSync(tempDirectory, { recursive: true, force: true });
   }
 });
+
+test("Stage D: 50-ingredient recipe payload limit and per-user food endpoint rate limits", async () => {
+  const tempDirectory = mkdtempSync(join(tmpdir(), "manora-stage-d-limits-"));
+  const databasePath = join(tempDirectory, "limits.sqlite");
+  const offMock = await startMockServer((_req, res) => {
+    res.writeHead(404, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ status: 0 }));
+  });
+  process.env.DATABASE_PATH = databasePath;
+  process.env.JWT_SECRET = "c".repeat(48);
+  process.env.FRONTEND_ORIGIN = "http://localhost:5173";
+  process.env.USDA_FDC_API_KEY = "";
+  process.env.OPEN_FOOD_FACTS_SEARCH_BASE_URL = offMock.baseUrl;
+  process.env.OPEN_FOOD_FACTS_PRODUCT_BASE_URL = offMock.baseUrl;
+  process.env.FOOD_PROVIDER_TIMEOUT_MS = "1000";
+
+  const [{ createApp }, { closeDatabase }] = await Promise.all([
+    import("../src/app"),
+    import("../src/database"),
+  ]);
+
+  const app = createApp();
+  const server = app.listen(0);
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  const send = (
+    path: string,
+    method: string,
+    body?: unknown,
+    cookie?: string,
+  ) =>
+    fetch(`${baseUrl}${path}`, {
+      method,
+      headers: {
+        Origin: "http://localhost:5173",
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(cookie ? { Cookie: cookie } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+  try {
+    const userAReg = await send("/api/auth/register", "POST", {
+      fullName: "Rate User A",
+      email: "rate-a@example.com",
+      password: "Password123!",
+    });
+    assert.equal(userAReg.status, 201);
+    const cookieA = userAReg.headers.getSetCookie()[0].split(";")[0];
+
+    const userBReg = await send("/api/auth/register", "POST", {
+      fullName: "Rate User B",
+      email: "rate-b@example.com",
+      password: "Password123!",
+    });
+    assert.equal(userBReg.status, 201);
+    const cookieB = userBReg.headers.getSetCookie()[0].split(";")[0];
+
+    // 1. Valid 50-ingredient recipe (>10 KB JSON) succeeds with 201
+    const fiftyIngredients = Array.from({ length: 50 }, (_, index) => ({
+      foodName: `Ingredient Number ${index + 1} With Realistic Descriptive Label`,
+      quantityGrams: 10 + index,
+      nutritionSource: "manual" as const,
+      sourceFoodId: `manual-ingredient-ref-${String(index + 1).padStart(4, "0")}-abcdefgh`,
+      caloriesKcal: 25,
+      proteinG: 2,
+      carbohydratesG: 3,
+      fatG: 0.5,
+    }));
+    const largeRecipePayload = {
+      name: "Grand 50-Ingredient Feast",
+      category: "Composite meal",
+      servings: 6,
+      notes: "Tests JSON body limit above 10kb for valid 50-ingredient recipes.",
+      ingredients: fiftyIngredients,
+    };
+    assert.ok(
+      Buffer.byteLength(JSON.stringify(largeRecipePayload), "utf8") > 10 * 1024,
+      "Test payload must exceed the global 10kb limit",
+    );
+
+    const largeRecipeRes = await send(
+      "/api/nutrition/recipes",
+      "POST",
+      largeRecipePayload,
+      cookieA,
+    );
+    assert.equal(largeRecipeRes.status, 201);
+    const createdRecipeBody = (await largeRecipeRes.json()) as {
+      recipe: { id: number; ingredients: unknown[] };
+    };
+    assert.equal(createdRecipeBody.recipe.ingredients.length, 50);
+
+    // Oversized recipe payload (>64 KB) is still rejected with 413
+    const oversizedRes = await send(
+      "/api/nutrition/recipes",
+      "POST",
+      {
+        ...largeRecipePayload,
+        notes: "x".repeat(70 * 1024),
+      },
+      cookieA,
+    );
+    assert.equal(oversizedRes.status, 413);
+
+    // 2. Per-user, per-route rate limit on GET /foods/search (30/min)
+    for (let i = 0; i < 30; i += 1) {
+      const res = await send(
+        "/api/nutrition/foods/search?q=feast&providers=recipe",
+        "GET",
+        undefined,
+        cookieA,
+      );
+      assert.equal(res.status, 200);
+    }
+    const searchLimitedA = await send(
+      "/api/nutrition/foods/search?q=feast&providers=recipe",
+      "GET",
+      undefined,
+      cookieA,
+    );
+    assert.equal(searchLimitedA.status, 429);
+
+    // Another user is NOT blocked by User A's rate limit
+    const searchAllowedB = await send(
+      "/api/nutrition/foods/search?q=feast&providers=recipe",
+      "GET",
+      undefined,
+      cookieB,
+    );
+    assert.equal(searchAllowedB.status, 200);
+
+    // Separate route (/foods/:provider/:sourceId) is NOT blocked by /foods/search limit
+    const detailsAllowedA = await send(
+      `/api/nutrition/foods/recipe/${createdRecipeBody.recipe.id}`,
+      "GET",
+      undefined,
+      cookieA,
+    );
+    assert.equal(detailsAllowedA.status, 200);
+
+    // 3. Barcode endpoint rate limit (30/min)
+    for (let i = 0; i < 30; i += 1) {
+      const res = await send(
+        "/api/nutrition/foods/barcode/00000000",
+        "GET",
+        undefined,
+        cookieA,
+      );
+      assert.notEqual(res.status, 429);
+    }
+    const barcodeLimitedA = await send(
+      "/api/nutrition/foods/barcode/00000000",
+      "GET",
+      undefined,
+      cookieA,
+    );
+    assert.equal(barcodeLimitedA.status, 429);
+
+    // 4. Food details endpoint rate limit (60/min; 1 already sent above)
+    for (let i = 0; i < 59; i += 1) {
+      const res = await send(
+        `/api/nutrition/foods/recipe/${createdRecipeBody.recipe.id}`,
+        "GET",
+        undefined,
+        cookieA,
+      );
+      assert.equal(res.status, 200);
+    }
+    const detailsLimitedA = await send(
+      `/api/nutrition/foods/recipe/${createdRecipeBody.recipe.id}`,
+      "GET",
+      undefined,
+      cookieA,
+    );
+    assert.equal(detailsLimitedA.status, 429);
+  } finally {
+    await closeServer(server);
+    await closeServer(offMock.server);
+    closeDatabase();
+    rmSync(tempDirectory, { recursive: true, force: true });
+  }
+});

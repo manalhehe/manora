@@ -96,8 +96,11 @@ export function saveOnboardingProfile(
   const result = getDatabase()
     .prepare(`
       UPDATE user_onboarding
-      SET preferred_name = ?, timezone = ?, current_step = 2,
-          completed_at = NULL,
+      SET preferred_name = ?, timezone = ?,
+          current_step = CASE
+            WHEN completed_at IS NULL THEN 2
+            ELSE current_step
+          END,
           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
       WHERE user_id = ?
     `)
@@ -163,7 +166,10 @@ export function saveOnboardingActivities(
   getDatabase()
     .prepare(`
       UPDATE user_onboarding
-      SET current_step = 4, completed_at = NULL,
+      SET current_step = CASE
+            WHEN completed_at IS NULL THEN 4
+            ELSE current_step
+          END,
           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
       WHERE user_id = ?
     `)
@@ -187,8 +193,7 @@ export function saveOnboardingLifestyle(
   getDatabase()
     .prepare(`
       UPDATE user_onboarding
-      SET completed_at = NULL,
-          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+      SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
       WHERE user_id = ?
     `)
     .run(userId);

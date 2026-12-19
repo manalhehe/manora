@@ -1,4 +1,5 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
+import { rateLimit } from "express-rate-limit";
 import {
   createCustomFoodHandler,
   createRecipeHandler,
@@ -25,6 +26,37 @@ import { requireAuth } from "../middleware/auth.middleware";
 import { checkRequestOrigin } from "../middleware/origin-check";
 
 const router = Router();
+
+function getFoodRateLimitKey(request: Request): string {
+  return `user:${request.authUserId}`;
+}
+
+const foodSearchRateLimit = rateLimit({
+  limit: 30,
+  windowMs: 60 * 1000,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: getFoodRateLimitKey,
+  message: { error: "Too many food searches. Please wait a moment and try again." },
+});
+
+const foodBarcodeRateLimit = rateLimit({
+  limit: 30,
+  windowMs: 60 * 1000,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: getFoodRateLimitKey,
+  message: { error: "Too many barcode lookups. Please wait a moment and try again." },
+});
+
+const foodDetailsRateLimit = rateLimit({
+  limit: 60,
+  windowMs: 60 * 1000,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: getFoodRateLimitKey,
+  message: { error: "Too many food detail requests. Please wait a moment and try again." },
+});
 
 router.get("/meals", requireAuth, listMealsHandler);
 router.post("/meals", requireAuth, checkRequestOrigin, createMealHandler);
@@ -59,9 +91,9 @@ router.delete(
   deleteMealItemHandler,
 );
 
-router.get("/foods/search", requireAuth, searchFoodsHandler);
-router.get("/foods/barcode/:barcode", requireAuth, lookupBarcodeHandler);
-router.get("/foods/:provider/:sourceId", requireAuth, getFoodDetailsHandler);
+router.get("/foods/search", requireAuth, foodSearchRateLimit, searchFoodsHandler);
+router.get("/foods/barcode/:barcode", requireAuth, foodBarcodeRateLimit, lookupBarcodeHandler);
+router.get("/foods/:provider/:sourceId", requireAuth, foodDetailsRateLimit, getFoodDetailsHandler);
 
 router.get("/custom-foods", requireAuth, listCustomFoodsHandler);
 router.post(

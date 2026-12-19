@@ -22,6 +22,7 @@ export function createApp() {
       credentials: true,
     }),
   );
+  app.use("/api/nutrition/recipes", express.json({ limit: "64kb" }));
   app.use(express.json({ limit: "10kb" }));
   app.use(cookieParser());
   app.use("/api/health", healthRoutes);

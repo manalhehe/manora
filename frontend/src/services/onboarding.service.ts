@@ -84,15 +84,35 @@ async function request(
     )
   }
 
-  const body: unknown = await response.json()
+  let body: unknown = null
+  const text = await response.text()
+  if (text.trim().length > 0) {
+    try {
+      body = JSON.parse(text)
+    } catch {
+      body = null
+    }
+  }
+
   if (!response.ok) {
     const errorBody = parseErrorResponse(body)
     throw new OnboardingApiError(
-      errorBody.error ?? 'Something went wrong. Please try again.',
+      errorBody.error ??
+        (response.status >= 500
+          ? 'Could not reach the MANORA server. Please try again.'
+          : 'Something went wrong. Please try again.'),
       response.status,
       errorBody.details,
     )
   }
+
+  if (body === null) {
+    throw new OnboardingApiError(
+      'MANORA returned an invalid onboarding response.',
+      502,
+    )
+  }
+
   return parseOnboardingResponse(body)
 }
 
