@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/auth/AuthLayout'
 import { FormField, PasswordField } from '../components/auth/FormField'
 import { useAuth } from '../contexts/useAuth'
@@ -14,7 +14,6 @@ interface LoginErrors {
 function Login() {
   const { signIn } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
@@ -42,12 +41,11 @@ function Login() {
 
     setIsSubmitting(true)
     try {
-      await signIn(email.trim(), password, rememberMe)
-      const state = location.state as { from?: { pathname?: string } } | null
-      const destination = state?.from?.pathname?.startsWith('/')
-        ? state.from.pathname
-        : '/welcome'
-      navigate(destination, { replace: true })
+      const onboarding = await signIn(email.trim(), password, rememberMe)
+      navigate(
+        onboarding?.completed ? '/welcome' : '/onboarding',
+        { replace: true },
+      )
     } catch (error) {
       if (error instanceof AuthApiError && error.details) {
         setErrors(error.details)

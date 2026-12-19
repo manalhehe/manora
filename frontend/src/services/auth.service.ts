@@ -77,13 +77,32 @@ async function request<T>(
     return undefined as T
   }
 
-  const body: unknown = await response.json()
+  let body: unknown = null
+  const text = await response.text()
+  if (text.trim().length > 0) {
+    try {
+      body = JSON.parse(text)
+    } catch {
+      body = null
+    }
+  }
+
   if (!response.ok) {
     const errorBody = parseErrorResponse(body)
     throw new AuthApiError(
-      errorBody.error ?? 'Something went wrong. Please try again.',
+      errorBody.error ??
+        (response.status >= 500
+          ? 'Could not reach the MANORA server. Make sure the backend is running on port 5000.'
+          : 'Something went wrong. Please try again.'),
       response.status,
       errorBody.details,
+    )
+  }
+
+  if (body === null) {
+    throw new AuthApiError(
+      'MANORA returned an empty response. Make sure the backend is running.',
+      502,
     )
   }
 

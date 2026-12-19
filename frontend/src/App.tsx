@@ -7,6 +7,13 @@ import LandingPage from './pages/LandingPage'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Welcome from './pages/Welcome'
+import Onboarding from './pages/Onboarding'
+import Dashboard from './pages/Dashboard'
+import DashboardGoals from './pages/DashboardGoals'
+import DashboardHabits from './pages/DashboardHabits'
+import DashboardActivities from './pages/DashboardActivities'
+import DashboardNutrition from './pages/DashboardNutrition'
+import DashboardProgress from './pages/DashboardProgress'
 
 function LoadingState() {
   return (
@@ -34,7 +41,7 @@ function AuthErrorState() {
 }
 
 function RequireAuth() {
-  const { status } = useAuth()
+  const { status, onboarding } = useAuth()
   const location = useLocation()
 
   if (status === 'loading') return <LoadingState />
@@ -42,14 +49,41 @@ function RequireAuth() {
   if (status === 'unauthenticated') {
     return <Navigate to="/login" replace state={{ from: location }} />
   }
+  if (!onboarding) return <LoadingState />
+  if (
+    (location.pathname === '/welcome' ||
+      location.pathname.startsWith('/dashboard')) &&
+    !onboarding.completed
+  ) {
+    return <Navigate to="/onboarding" replace />
+  }
+  if (location.pathname === '/onboarding' && onboarding.completed) {
+    return <Navigate to="/welcome" replace />
+  }
+  if (location.pathname === '/onboarding') return <Onboarding />
+  if (location.pathname === '/welcome') return <Navigate to="/dashboard" replace />
+  if (location.pathname === '/dashboard') return <Dashboard />
+  if (location.pathname === '/dashboard/goals') return <DashboardGoals />
+  if (location.pathname === '/dashboard/habits') return <DashboardHabits />
+  if (location.pathname === '/dashboard/activities') return <DashboardActivities />
+  if (location.pathname === '/dashboard/nutrition') return <DashboardNutrition />
+  if (location.pathname === '/dashboard/progress') return <DashboardProgress />
   return <Welcome />
 }
 
 function GuestOnly({ children }: { children: ReactNode }) {
-  const { status } = useAuth()
+  const { status, onboarding } = useAuth()
 
   if (status === 'loading') return <LoadingState />
-  if (status === 'authenticated') return <Navigate to="/welcome" replace />
+  if (status === 'authenticated') {
+    if (!onboarding) return <LoadingState />
+    return (
+      <Navigate
+        to={onboarding.completed ? '/welcome' : '/onboarding'}
+        replace
+      />
+    )
+  }
   return children
 }
 
@@ -61,6 +95,13 @@ function AppRoutes() {
       <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
       <Route path="/forgot-password" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
       <Route path="/welcome" element={<RequireAuth />} />
+      <Route path="/onboarding" element={<RequireAuth />} />
+      <Route path="/dashboard" element={<RequireAuth />} />
+      <Route path="/dashboard/goals" element={<RequireAuth />} />
+      <Route path="/dashboard/habits" element={<RequireAuth />} />
+      <Route path="/dashboard/activities" element={<RequireAuth />} />
+      <Route path="/dashboard/nutrition" element={<RequireAuth />} />
+      <Route path="/dashboard/progress" element={<RequireAuth />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

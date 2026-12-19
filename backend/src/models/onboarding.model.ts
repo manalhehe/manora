@@ -136,7 +136,10 @@ export function saveOnboardingGoals(
   getDatabase()
     .prepare(`
       UPDATE user_onboarding
-      SET current_step = 3, completed_at = NULL,
+      SET current_step = CASE
+            WHEN completed_at IS NULL THEN 3
+            ELSE current_step
+          END,
           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
       WHERE user_id = ?
     `)

@@ -8,6 +8,7 @@ import {
   saveOnboardingLifestyle,
   saveOnboardingProfile,
 } from "../models/onboarding.model";
+import { validateTimezone } from "../utils/date";
 
 const GOAL_CODES = new Set([
   "stress_management",
@@ -112,7 +113,8 @@ export function saveProfile(
   if (
     timezone.length < 1 ||
     timezone.length > 64 ||
-    !timezonePattern.test(timezone)
+    !timezonePattern.test(timezone) ||
+    !validateTimezone(timezone)
   ) {
     details.timezone = "Enter a valid timezone.";
   }

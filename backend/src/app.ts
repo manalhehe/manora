@@ -6,6 +6,10 @@ import { errorHandler } from "./middleware/error-handler";
 import authRoutes from "./routes/auth.routes";
 import healthRoutes from "./routes/health.routes";
 import onboardingRoutes from "./routes/onboarding.routes";
+import habitsRoutes from "./routes/habits.routes";
+import activitiesRoutes from "./routes/activities.routes";
+import dashboardRoutes from "./routes/dashboard.routes";
+import nutritionRoutes from "./routes/nutrition.routes";
 
 export function createApp() {
   const { frontendOrigin } = getConfig();
@@ -23,6 +27,10 @@ export function createApp() {
   app.use("/api/health", healthRoutes);
   app.use("/api/auth", authRoutes);
   app.use("/api/onboarding", onboardingRoutes);
+  app.use("/api/habits", habitsRoutes);
+  app.use("/api/activities", activitiesRoutes);
+  app.use("/api/dashboard", dashboardRoutes);
+  app.use("/api/nutrition", nutritionRoutes);
   app.use(errorHandler);
 
   return app;

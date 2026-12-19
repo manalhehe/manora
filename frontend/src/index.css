@@ -1,28 +1,102 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-
 :root {
-  font-family: 'DM Sans', 'Segoe UI', sans-serif;
-  color: #29362c;
-  background: #f7f7f0;
+  font-family: 'DM Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: #2b182a;
+  background: #f8f2eb;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --color-ivory: #f7f7f0;
-  --color-sage: #78927a;
-  --color-green: #536e59;
-  --color-green-dark: #354c3b;
-  --color-mint: #e9eee4;
-  --color-sand: #e5cfae;
-  --color-white: #fff;
-  --color-ink: #29362c;
-  --color-muted: #70796f;
-  --font-heading: 'Manrope', 'Segoe UI', sans-serif;
-  --shadow-soft: 0 18px 48px rgb(52 69 54 / 8%);
+  /* MANORA — Modern Luxury Wellness Palette */
+  --color-cream: #f8f2eb;
+  --color-cream-deep: #efe6db;
+  --color-cream-soft: #fcf8f4;
+  --color-ivory: #f8f2eb;
+  --color-linen: #efe6db;
+  --color-surface: #fdfaf6;
+  --color-surface-glass: rgb(253 250 246 / 78%);
+  --color-surface-strong: rgb(255 253 250 / 92%);
+
+  /* Saturated, art-directed signature hues (no washed-out pastels) */
+  --color-pink: #c97b9b;
+  --color-pink-deep: #a34d72;
+  --color-pink-soft: #f6e3ec;
+
+  --color-lavender: #7b62c4;
+  --color-lavender-deep: #5a42a2;
+  --color-lavender-soft: #ebe5f8;
+
+  --color-blue: #6b9fd1;
+  --color-blue-deep: #3b71a6;
+  --color-blue-soft: #e3eef7;
+
+  /* Rich deeper plum anchors for unmistakable luxury contrast */
+  --color-plum: #2c162b;
+  --color-plum-mid: #472546;
+  --color-plum-soft: #6a3d68;
+  --color-plum-wash: #efe4ee;
+
+  /* Semantic aliases */
+  --color-sage: #7b62c4;
+  --color-sage-light: #c3b4e8;
+  --color-green: #5a42a2;
+  --color-green-mid: #7b62c4;
+  --color-green-dark: #2c162b;
+  --color-green-deep: #1e0f1d;
+  --color-mint: #ebe5f8;
+  --color-mint-soft: #f4eff9;
+  --color-sand: #e8cdd9;
+  --color-amber: #a34d72;
+  --color-amber-soft: #f6e3ec;
+  --color-terracotta: #3b71a6;
+  --color-terracotta-soft: #e3eef7;
+
+  --color-white: #ffffff;
+  --color-ink: #2b182a;
+  --color-ink-soft: #543d53;
+  --color-muted: #755f73;
+  --color-subtle: #948091;
+  --color-border: rgb(44 22 43 / 10%);
+  --color-border-strong: rgb(44 22 43 / 18%);
+
+  /* Signature Luxury Gradients */
+  --grad-aurora: linear-gradient(125deg, #b85d83 0%, #6d52ba 54%, #4f88bd 100%);
+  --grad-plum: linear-gradient(145deg, #241123 0%, #3d1e3c 52%, #2c1e42 100%);
+  --grad-pink-lav: linear-gradient(135deg, #c97b9b 0%, #7b62c4 100%);
+  --grad-lav-blue: linear-gradient(135deg, #7b62c4 0%, #5c94c9 100%);
+  --grad-canvas:
+    radial-gradient(ellipse 68% 55% at 8% 4%, rgb(201 123 155 / 19%), transparent 56%),
+    radial-gradient(ellipse 64% 52% at 94% 12%, rgb(107 159 209 / 20%), transparent 56%),
+    radial-gradient(ellipse 60% 52% at 50% 100%, rgb(123 98 196 / 16%), transparent 60%),
+    linear-gradient(165deg, #fbf6f0 0%, #f5ede6 52%, #f1e9f0 100%);
+
+  /* Typography */
+  --font-heading: 'Manrope', 'Segoe UI', system-ui, sans-serif;
+  --font-serif: 'Fraunces', Georgia, serif;
+  --font-body: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+
+  /* Refined Editorial Radii */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  /* Rich, grounded luxury shadows */
+  --shadow-xs: 0 2px 6px -2px rgb(44 22 43 / 8%), 0 1px 2px rgb(44 22 43 / 5%);
+  --shadow-sm: 0 10px 24px -8px rgb(44 22 43 / 12%), 0 3px 8px -2px rgb(44 22 43 / 6%);
+  --shadow-soft: 0 22px 50px -18px rgb(44 22 43 / 16%), 0 6px 18px -6px rgb(44 22 43 / 7%);
+  --shadow-elevated: 0 32px 72px -18px rgb(44 22 43 / 24%), 0 12px 28px -10px rgb(90 66 162 / 14%);
+  --shadow-glow-green: 0 16px 34px -10px rgb(44 22 43 / 36%), 0 6px 16px -4px rgb(163 77 114 / 22%);
+  --shadow-focus: 0 0 0 3px rgb(123 98 196 / 26%);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -35,12 +109,19 @@ html {
 body {
   min-width: 320px;
   margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  background: var(--color-cream);
+  color: var(--color-ink);
 }
 
 body,
 button,
+input,
+select,
+textarea,
 a {
-  font-family: 'DM Sans', 'Segoe UI', sans-serif;
+  font-family: var(--font-body);
 }
 
 button,
@@ -57,13 +138,64 @@ button {
 }
 
 ::selection {
-  color: var(--color-green-dark);
-  background: #dce8d9;
+  color: #ffffff;
+  background: var(--color-plum-mid);
 }
 
 :focus-visible {
-  outline: 3px solid #536e59;
-  outline-offset: 4px;
+  outline: 2.5px solid var(--color-lavender);
+  outline-offset: 3px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(44 22 43 / 22%);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(44 22 43 / 38%);
+}
+
+@keyframes manora-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes manora-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes manora-pulse-soft {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

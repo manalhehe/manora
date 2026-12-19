@@ -51,7 +51,7 @@ function Register() {
     setIsSubmitting(true)
     try {
       await signUp(fullName.trim(), email.trim(), password)
-      navigate('/welcome', { replace: true })
+      navigate('/onboarding', { replace: true })
     } catch (error) {
       if (error instanceof AuthApiError && error.details) {
         setErrors(error.details)

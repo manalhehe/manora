@@ -57,8 +57,245 @@ export function getDatabase(): Database.Database {
       PRIMARY KEY (user_id, lifestyle_code),
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS daily_habits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      is_active INTEGER NOT NULL DEFAULT 1
+        CHECK (is_active IN (0, 1)),
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      archived_at TEXT,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS habit_completions (
+      habit_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      completion_date TEXT NOT NULL,
+      completed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      PRIMARY KEY (habit_id, completion_date),
+      FOREIGN KEY (habit_id) REFERENCES daily_habits(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_daily_habits_user_active
+      ON daily_habits(user_id, is_active, created_at);
+
+    CREATE INDEX IF NOT EXISTS idx_habit_completions_user_date
+      ON habit_completions(user_id, completion_date);
+
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_active_habit_name
+      ON daily_habits(user_id, name COLLATE NOCASE)
+      WHERE archived_at IS NULL;
+
+    CREATE TABLE IF NOT EXISTS activities (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      activity_code TEXT NOT NULL,
+      duration_minutes INTEGER NOT NULL
+        CHECK (duration_minutes BETWEEN 1 AND 1440),
+      activity_date TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_activities_user_date
+      ON activities(user_id, activity_date);
+
+    CREATE TABLE IF NOT EXISTS meals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      meal_type TEXT NOT NULL
+        CHECK (meal_type IN ('breakfast', 'lunch', 'dinner', 'snack')),
+      consumed_on TEXT NOT NULL,
+      notes TEXT,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      UNIQUE (id, user_id),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS meal_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      meal_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      food_name TEXT NOT NULL,
+      quantity REAL NOT NULL CHECK (quantity > 0),
+      unit TEXT NOT NULL,
+      calories_kcal REAL CHECK (
+        calories_kcal IS NULL OR calories_kcal >= 0
+      ),
+      protein_g REAL CHECK (protein_g IS NULL OR protein_g >= 0),
+      carbohydrates_g REAL CHECK (
+        carbohydrates_g IS NULL OR carbohydrates_g >= 0
+      ),
+      fat_g REAL CHECK (fat_g IS NULL OR fat_g >= 0),
+      nutrition_source TEXT NOT NULL DEFAULT 'manual'
+        CHECK (nutrition_source IN (
+          'manual',
+          'usda_fdc',
+          'open_food_facts',
+          'custom_food',
+          'recipe'
+        )),
+      source_food_id TEXT,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (meal_id, user_id)
+        REFERENCES meals(id, user_id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_meals_user_date
+      ON meals(user_id, consumed_on);
+
+    CREATE INDEX IF NOT EXISTS idx_meal_items_user_meal
+      ON meal_items(user_id, meal_id);
+
+    CREATE TABLE IF NOT EXISTS custom_foods (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      brand TEXT,
+      category TEXT,
+      barcode TEXT,
+      basis_quantity_g REAL NOT NULL DEFAULT 100
+        CHECK (basis_quantity_g > 0),
+      serving_size REAL CHECK (serving_size IS NULL OR serving_size > 0),
+      serving_unit TEXT,
+      calories_kcal REAL CHECK (
+        calories_kcal IS NULL OR calories_kcal >= 0
+      ),
+      protein_g REAL CHECK (protein_g IS NULL OR protein_g >= 0),
+      carbohydrates_g REAL CHECK (
+        carbohydrates_g IS NULL OR carbohydrates_g >= 0
+      ),
+      fat_g REAL CHECK (fat_g IS NULL OR fat_g >= 0),
+      notes TEXT,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_custom_foods_user_name
+      ON custom_foods(user_id, name COLLATE NOCASE);
+
+    CREATE TABLE IF NOT EXISTS recipes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      category TEXT,
+      servings REAL NOT NULL DEFAULT 1 CHECK (servings > 0),
+      notes TEXT,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      UNIQUE (id, user_id),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS recipe_ingredients (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      recipe_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      food_name TEXT NOT NULL,
+      quantity_g REAL NOT NULL CHECK (quantity_g > 0),
+      nutrition_source TEXT NOT NULL DEFAULT 'manual'
+        CHECK (nutrition_source IN (
+          'manual',
+          'usda_fdc',
+          'open_food_facts',
+          'custom_food'
+        )),
+      source_food_id TEXT,
+      calories_kcal REAL CHECK (
+        calories_kcal IS NULL OR calories_kcal >= 0
+      ),
+      protein_g REAL CHECK (protein_g IS NULL OR protein_g >= 0),
+      carbohydrates_g REAL CHECK (
+        carbohydrates_g IS NULL OR carbohydrates_g >= 0
+      ),
+      fat_g REAL CHECK (fat_g IS NULL OR fat_g >= 0),
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (recipe_id, user_id)
+        REFERENCES recipes(id, user_id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_recipes_user_name
+      ON recipes(user_id, name COLLATE NOCASE);
+
+    CREATE INDEX IF NOT EXISTS idx_recipe_ingredients_user_recipe
+      ON recipe_ingredients(user_id, recipe_id);
   `);
+
+  migrateMealItemsNutritionSource(database);
   return database;
+}
+
+function migrateMealItemsNutritionSource(db: Database.Database): void {
+  const tableRow = db.prepare(`
+    SELECT sql FROM sqlite_master
+    WHERE type = 'table' AND name = 'meal_items'
+  `).get() as { sql: string | null } | undefined;
+
+  if (!tableRow?.sql || tableRow.sql.includes("'open_food_facts'")) {
+    return;
+  }
+
+  db.transaction(() => {
+    db.exec(`
+      CREATE TABLE meal_items_migrated (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        meal_id INTEGER NOT NULL,
+        user_id INTEGER NOT NULL,
+        food_name TEXT NOT NULL,
+        quantity REAL NOT NULL CHECK (quantity > 0),
+        unit TEXT NOT NULL,
+        calories_kcal REAL CHECK (
+          calories_kcal IS NULL OR calories_kcal >= 0
+        ),
+        protein_g REAL CHECK (protein_g IS NULL OR protein_g >= 0),
+        carbohydrates_g REAL CHECK (
+          carbohydrates_g IS NULL OR carbohydrates_g >= 0
+        ),
+        fat_g REAL CHECK (fat_g IS NULL OR fat_g >= 0),
+        nutrition_source TEXT NOT NULL DEFAULT 'manual'
+          CHECK (nutrition_source IN (
+            'manual',
+            'usda_fdc',
+            'open_food_facts',
+            'custom_food',
+            'recipe'
+          )),
+        source_food_id TEXT,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (meal_id, user_id)
+          REFERENCES meals(id, user_id) ON DELETE CASCADE
+      );
+
+      INSERT INTO meal_items_migrated (
+        id, meal_id, user_id, food_name, quantity, unit,
+        calories_kcal, protein_g, carbohydrates_g, fat_g,
+        nutrition_source, source_food_id, created_at, updated_at
+      )
+      SELECT
+        id, meal_id, user_id, food_name, quantity, unit,
+        calories_kcal, protein_g, carbohydrates_g, fat_g,
+        nutrition_source, source_food_id, created_at, updated_at
+      FROM meal_items;
+
+      DROP TABLE meal_items;
+      ALTER TABLE meal_items_migrated RENAME TO meal_items;
+
+      CREATE INDEX IF NOT EXISTS idx_meal_items_user_meal
+        ON meal_items(user_id, meal_id);
+    `);
+  })();
 }
 
 export function closeDatabase(): void {

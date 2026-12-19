@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import organicSculpture from '../../assets/organic-sculpture.jpg'
 
 interface AuthLayoutProps {
   eyebrow: string
@@ -42,17 +43,17 @@ function AuthLayout({
       </section>
 
       <aside className="auth-story" aria-label="MANORA philosophy">
-        <div className="story-orbit story-orbit-one" />
-        <div className="story-orbit story-orbit-two" />
-        <div className="story-sun" />
-        <div className="story-landscape">
-          <span className="story-hill story-hill-back" />
-          <span className="story-hill story-hill-front" />
-          <span className="story-path" />
-        </div>
+        <img
+          className="auth-story-media"
+          src={organicSculpture}
+          alt="Sculptural frosted lavender glass petals, dusty pink pearl sphere, and icy blue glass ribbon"
+        />
+        <div className="auth-story-scrim" aria-hidden="true" />
         <div className="story-copy">
-          <span className="story-mark" aria-hidden="true">✳</span>
-          <p className="story-quote">“You don&apos;t have to see the whole path. Just take the next step.”</p>
+          <span className="story-kicker">MODERN LUXURY WELLNESS</span>
+          <p className="story-quote">
+            “You don&apos;t have to see the whole path. Just take the next step.”
+          </p>
           <p className="story-caption">A LITTLE BETTER, EVERY DAY</p>
         </div>
       </aside>

@@ -64,6 +64,14 @@ test("Phase 2 database data survives onboarding migration", async () => {
         )
     `).all() as Array<{ name: string }>;
     assert.equal(onboardingTables.length, 4);
+
+    const phaseFourTables = db.prepare(`
+      SELECT name
+      FROM sqlite_master
+      WHERE type = 'table'
+        AND name IN ('daily_habits', 'habit_completions', 'activities')
+    `).all() as Array<{ name: string }>;
+    assert.equal(phaseFourTables.length, 3);
   } finally {
     closeDatabase();
     rmSync(tempDirectory, { recursive: true, force: true });
