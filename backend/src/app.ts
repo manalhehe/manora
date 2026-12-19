@@ -10,6 +10,7 @@ import habitsRoutes from "./routes/habits.routes";
 import activitiesRoutes from "./routes/activities.routes";
 import dashboardRoutes from "./routes/dashboard.routes";
 import nutritionRoutes from "./routes/nutrition.routes";
+import weightRoutes from "./routes/weight.routes";
 
 export function createApp() {
   const { frontendOrigin } = getConfig();
@@ -62,6 +63,7 @@ export function createApp() {
   app.use("/api/activities", activitiesRoutes);
   app.use("/api/dashboard", dashboardRoutes);
   app.use("/api/nutrition", nutritionRoutes);
+  app.use("/api/weight", weightRoutes);
   app.use(errorHandler);
 
   return app;

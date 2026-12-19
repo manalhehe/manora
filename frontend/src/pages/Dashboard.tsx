@@ -14,25 +14,51 @@ import {
   WheatIcon,
 } from '../components/Icons'
 import { formatNutrientValue } from '../utils/nutrition'
+import {
+  computeWeightSummary,
+  formatEditorialDate,
+  formatSignedKg,
+  formatSignedPercent,
+  formatWeightKg,
+} from '../utils/weight'
 import { useAuth } from '../contexts/useAuth'
 import {
   DashboardApiError,
   getDashboardSummary,
 } from '../services/dashboard.service'
+import { getLatestWeight } from '../services/weight.service'
 import type { DashboardSummary } from '../types/dashboard'
+import type { WeightStats } from '../types/weight'
+import './DashboardWeight.css'
 
 export default function Dashboard() {
   const { user } = useAuth()
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
+  const [weightStats, setWeightStats] = useState<WeightStats | null>(null)
+  const [weightError, setWeightError] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
   const load = async () => {
     setLoading(true)
     setError('')
+    setWeightError('')
     try {
-      const response = await getDashboardSummary()
-      setSummary(response.dashboard)
+      const [dashboardResult, weightResult] = await Promise.allSettled([
+        getDashboardSummary(),
+        getLatestWeight(),
+      ])
+      if (dashboardResult.status === 'fulfilled') {
+        setSummary(dashboardResult.value.dashboard)
+      } else {
+        throw dashboardResult.reason
+      }
+      if (weightResult.status === 'fulfilled') {
+        setWeightStats(weightResult.value.stats)
+      } else {
+        setWeightStats(null)
+        setWeightError('Could not load weight summary.')
+      }
     } catch (requestError) {
       setError(
         requestError instanceof DashboardApiError
@@ -47,8 +73,21 @@ export default function Dashboard() {
   useEffect(() => {
     void (async () => {
       try {
-        const response = await getDashboardSummary()
-        setSummary(response.dashboard)
+        const [dashboardResult, weightResult] = await Promise.allSettled([
+          getDashboardSummary(),
+          getLatestWeight(),
+        ])
+        if (dashboardResult.status === 'fulfilled') {
+          setSummary(dashboardResult.value.dashboard)
+        } else {
+          throw dashboardResult.reason
+        }
+        if (weightResult.status === 'fulfilled') {
+          setWeightStats(weightResult.value.stats)
+        } else {
+          setWeightStats(null)
+          setWeightError('Could not load weight summary.')
+        }
       } catch (requestError) {
         setError(
           requestError instanceof DashboardApiError
@@ -344,6 +383,63 @@ export default function Dashboard() {
                     Missing nutrient values stay blank rather than zero.
                   </p>
                 </>
+              )}
+            </article>
+
+            <article className="dashboard-panel wide">
+              <div className="panel-heading">
+                <div>
+                  <p>Check-ins</p>
+                  <h2>Weight progress</h2>
+                </div>
+                <Link to="/dashboard/weight">Open weight</Link>
+              </div>
+              {weightError ? (
+                <p className="dashboard-muted">{weightError}</p>
+              ) : !weightStats || !weightStats.latest ? (
+                <div className="dashboard-empty compact">
+                  <h3>No weight recorded yet</h3>
+                  <p>Record your first measurement to establish your baseline.</p>
+                  <Link to="/dashboard/weight">Log weight</Link>
+                </div>
+              ) : (
+                (() => {
+                  const wSummary = computeWeightSummary(weightStats)
+                  return (
+                    <div className="weight-summary-strip">
+                      <div className="weight-summary-tile">
+                        <span>Latest weight</span>
+                        <strong>{formatWeightKg(weightStats.latest.weightKg)}</strong>
+                        <small>{formatEditorialDate(weightStats.latest.measuredOn)}</small>
+                      </div>
+                      <div className="weight-summary-tile">
+                        <span>Total change</span>
+                        <strong>
+                          {wSummary.totalChangeKg !== null
+                            ? formatSignedKg(wSummary.totalChangeKg)
+                            : '—'}
+                        </strong>
+                        <small>
+                          {wSummary.totalChangeKg !== null
+                            ? 'From first recorded'
+                            : 'Baseline recorded'}
+                        </small>
+                      </div>
+                      <div className="weight-summary-tile">
+                        <span>Percent change</span>
+                        <strong>
+                          {wSummary.totalChangePct !== null
+                            ? formatSignedPercent(wSummary.totalChangePct)
+                            : '—'}
+                        </strong>
+                        <small>
+                          {weightStats.count}{' '}
+                          {weightStats.count === 1 ? 'entry' : 'entries'} recorded
+                        </small>
+                      </div>
+                    </div>
+                  )
+                })()
               )}
             </article>
 

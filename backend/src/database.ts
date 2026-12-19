@@ -229,6 +229,21 @@ export function getDatabase(): Database.Database {
 
     CREATE INDEX IF NOT EXISTS idx_recipe_ingredients_user_recipe
       ON recipe_ingredients(user_id, recipe_id);
+
+    CREATE TABLE IF NOT EXISTS weight_measurements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      weight_kg REAL NOT NULL CHECK (weight_kg > 0),
+      measured_on TEXT NOT NULL,
+      note TEXT,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      UNIQUE (user_id, measured_on),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_weight_measurements_user_date
+      ON weight_measurements(user_id, measured_on DESC, id DESC);
   `);
 
   migrateUserOnboardingCurrentStep(database);

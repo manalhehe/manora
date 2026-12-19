@@ -12,6 +12,8 @@ export interface AppConfig {
   openFoodFactsProductBaseUrl: string;
   openFoodFactsUserAgent: string;
   foodProviderTimeoutMs: number;
+  weightMinKg: number;
+  weightMaxKg: number;
 }
 
 export function getConfig(): AppConfig {
@@ -50,6 +52,17 @@ export function getConfig(): AppConfig {
     throw new Error("FOOD_PROVIDER_TIMEOUT_MS must be between 100 and 30000.");
   }
 
+  const weightMinKg = Number(process.env.WEIGHT_MIN_KG ?? 20);
+  const weightMaxKg = Number(process.env.WEIGHT_MAX_KG ?? 500);
+  if (!Number.isFinite(weightMinKg) || weightMinKg <= 0) {
+    throw new Error("WEIGHT_MIN_KG must be a finite positive number.");
+  }
+  if (!Number.isFinite(weightMaxKg) || weightMaxKg <= weightMinKg) {
+    throw new Error(
+      "WEIGHT_MAX_KG must be a finite number greater than WEIGHT_MIN_KG.",
+    );
+  }
+
   return {
     port,
     frontendOrigin,
@@ -72,5 +85,7 @@ export function getConfig(): AppConfig {
       (process.env.OPEN_FOOD_FACTS_USER_AGENT ?? "").trim() ||
       "MANORA/1.0 (https://manora.app; support@manora.app)",
     foodProviderTimeoutMs,
+    weightMinKg,
+    weightMaxKg,
   };
 }

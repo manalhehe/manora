@@ -223,6 +223,26 @@ export function CalendarIcon(props: IconProps) {
   )
 }
 
+export function ScaleIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="3.5" y="4.5" width="17" height="16" rx="3.5" />
+      <path d="M7.5 11.5a4.5 4.5 0 0 1 9 0" />
+      <path d="m12 11.5 2-2.2" />
+      <circle cx="12" cy="11.5" r="0.9" fill="currentColor" stroke="none" />
+      <path d="M8.5 16.5h7" />
+    </svg>
+  )
+}
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  )
+}
+
 export function BrandLeafIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>

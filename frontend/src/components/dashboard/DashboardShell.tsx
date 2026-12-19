@@ -9,6 +9,7 @@ import {
   HomeIcon,
   LogOutIcon,
   NutritionIcon,
+  ScaleIcon,
   TargetIcon,
 } from '../Icons'
 import '../../pages/Dashboard.css'
@@ -19,6 +20,7 @@ const navigation = [
   { to: '/dashboard/habits', label: 'Habits', Icon: CheckCircleIcon },
   { to: '/dashboard/activities', label: 'Activities', Icon: ActivityIcon },
   { to: '/dashboard/nutrition', label: 'Nutrition', Icon: NutritionIcon },
+  { to: '/dashboard/weight', label: 'Weight', Icon: ScaleIcon },
   { to: '/dashboard/progress', label: 'Progress', Icon: ChartIcon },
 ]
 

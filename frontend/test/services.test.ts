@@ -21,6 +21,14 @@ import {
   getOnboarding,
   OnboardingApiError,
 } from '../src/services/onboarding.service.ts'
+import {
+  createWeightMeasurement,
+  deleteWeightMeasurement,
+  getLatestWeight,
+  listWeightMeasurements,
+  updateWeightMeasurement,
+  WeightApiError,
+} from '../src/services/weight.service.ts'
 
 async function withMockFetch(
   responder: () => Response,
@@ -55,6 +63,11 @@ const SERVICES = [
     name: 'activities.service',
     call: () => listActivities(),
     ErrorClass: ActivitiesApiError,
+  },
+  {
+    name: 'weight.service',
+    call: () => listWeightMeasurements(),
+    ErrorClass: WeightApiError,
   },
 ] as const
 
@@ -162,6 +175,53 @@ test('updateActivity, updateCustomFood, and updateRecipe send PATCH payloads', a
     assert.equal(calls[2].url, '/api/nutrition/recipes/19')
     assert.equal(calls[2].method, 'PATCH')
     assert.deepEqual(JSON.parse(calls[2].body ?? '{}'), { servings: 4 })
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('weight.service builds URLs, methods, and payloads correctly', async () => {
+  const originalFetch = globalThis.fetch
+  const calls: Array<{ url: string; method?: string; body?: string }> = []
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({
+      url: String(input),
+      method: init?.method,
+      body: typeof init?.body === 'string' ? init.body : undefined,
+    })
+    if (init?.method === 'DELETE') {
+      return new Response(null, { status: 204 })
+    }
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }) as typeof fetch
+
+  try {
+    await listWeightMeasurements({ from: '2026-11-01', to: '2026-11-30', order: 'asc' })
+    await getLatestWeight()
+    await createWeightMeasurement({ weightKg: 70.5, measuredOn: '2026-11-10', note: 'Morning' })
+    await updateWeightMeasurement(3, { weightKg: 70.2, note: null })
+    await deleteWeightMeasurement(3)
+
+    assert.equal(calls[0].url, '/api/weight?from=2026-11-01&to=2026-11-30&order=asc')
+    assert.equal(calls[1].url, '/api/weight/latest')
+    assert.equal(calls[2].url, '/api/weight')
+    assert.equal(calls[2].method, 'POST')
+    assert.deepEqual(JSON.parse(calls[2].body ?? '{}'), {
+      weightKg: 70.5,
+      measuredOn: '2026-11-10',
+      note: 'Morning',
+    })
+    assert.equal(calls[3].url, '/api/weight/3')
+    assert.equal(calls[3].method, 'PATCH')
+    assert.deepEqual(JSON.parse(calls[3].body ?? '{}'), {
+      weightKg: 70.2,
+      note: null,
+    })
+    assert.equal(calls[4].url, '/api/weight/3')
+    assert.equal(calls[4].method, 'DELETE')
   } finally {
     globalThis.fetch = originalFetch
   }
